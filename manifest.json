@@ -1,0 +1,16 @@
+{
+  "name": "Gemini TTS Studio",
+  "short_name": "Gemini TTS",
+  "description": "Unlimited Text-to-Speech powered by Google Gemini 3.8 TTS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c0e14",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
