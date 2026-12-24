@@ -1,8 +1,7 @@
 /**
- * Gemini TTS Studio — Main UI Integrator
- * Connects UI with window.AudioEngine, window.HistoryDB, and window.AIFeatures.
- * Supports: Single Voice & Multi-Speaker Dialogue (2-4 speakers), MP3 + SRT export,
- * Per-Chunk Editor & Re-generate, Studio Mic Polish, AI Script Tools, and IndexedDB Offline History.
+ * Gemini TTS Studio — Minimalist Light Mode UI Integrator
+ * Connects clean Apple/ElevenLabs-inspired studio UI with:
+ * window.AudioEngine, window.HistoryDB, and window.AIFeatures.
  */
 
 // ===== Voice Catalog (18 Gemini Prebuilt Voices) =====
@@ -38,192 +37,166 @@ const STYLE_PROMPTS = {
   dramatic: 'Cinematic, suspenseful, emotionally rich dramatic narration with weight and presence.',
 };
 
-// ===== Translations (Burmese + English) =====
+// ===== Translations (Burmese Default + English) =====
 const I18N = {
   my: {
-    subtitle: 'စာလုံးရေ အကန့်အသတ်မရှိ အသံပြောင်းစက်',
-    statusDisconnected: 'API Key မထည့်ရသေးပါ',
-    statusConnected: 'API Key ချိတ်ဆက်ပြီး',
-    apiTitle: 'Google AI Studio API Key ချိတ်ဆက်ရန်',
+    apiKeyShort: 'API Key',
+    apiConnectedShort: 'ချိတ်ပြီး',
+    historyShort: 'History',
+    apiNoticeText: 'API Key မထည့်ရသေးပါ',
+    apiNoticeBtn: 'API Key ချိတ်ဆက်ရန် →',
+    apiTitle: 'Google AI Studio API Key',
     apiDesc: 'သင့် API Key ကို သင့် Browser ထဲမှာပဲ သိမ်းထားပြီး Google API ဆီ တိုက်ရိုက်ချိတ်ဆက်ပေးပါတယ်။',
-    step1: 'အောက်က ခလုတ်ကိုနှိပ်ပြီး Google AI Studio သို့သွားပါ',
-    step2: '"Create API key" နှိပ်ပြီး Key ကို Copy ကူးပါ',
-    step3: 'ဒီ App ထဲပြန်လာပြီး Paste ခလုတ်နှိပ်လိုက်ရုံပါပဲ',
     getApiKeyBtn: 'Google AI Studio မှ API Key ယူရန်',
     pasteBtn: 'Paste',
     clearBtn: 'ဖျက်ရန်',
-    modeSingle: 'Single Voice (တစ်ဦးတည်း)',
-    modeDialogue: 'Multi-Speaker Dialogue (စကားပြော ၂-၄ ဦး)',
-    scriptTitle: 'အသံပြောင်းလိုသော စာသားထည့်ပါ',
-    scriptDesc: 'စာလုံးရေ ဘယ်လောက်များများ အလိုအလျောက် အပိုင်းခွဲပြီး တစ်ဖိုင်တည်း ပြန်ပေါင်းပေးပါမယ်။',
-    uploadTxt: '.txt ဖိုင်တင်ရန်',
-    sampleBtn: 'နမူနာစာသား',
-    dialogueBadge: 'စကားပြောသူများ အသံသတ်မှတ်ခြင်း',
-    dialogueFormatHint: 'စာကြောင်းတိုင်းကို "Speaker: စာသား" ပုံစံဖြင့် ရေးပါ (ဥပမာ Host: မင်္ဂလာပါ)',
-    dialogueSampleBtn: 'Dialogue နမူနာထည့်ရန်',
-    dialogueEmpty: 'စာသားထဲတွင် "Host: ..." သို့မဟုတ် "မောင်မောင်: ..." ပုံစံဖြင့် စကားပြောသူအမည် ထည့်ရေးပါ။',
-    aiToolsLabel: 'AI Tools',
+    doneBtn: 'ပြီးပါပြီ',
+    step1: 'အပေါ်က ခလုတ်ကိုနှိပ်ပြီး Google AI Studio သို့သွားပါ',
+    step2: '"Create API key" နှိပ်ပြီး Key ကို Copy ကူးပါ',
+    step3: 'ဒီနေရာပြန်လာပြီး Paste ခလုတ်နှိပ်လိုက်ရုံပါပဲ',
+    modeSingle: 'တစ်ဦးတည်း',
+    modeDialogue: 'စကားပြော',
+    aiMenuBtn: '✨ AI ပြင်ရန် ▾',
+    aiWorking: '✨ AI ပြင်နေ...',
     aiClean: 'Clean Script (စာသားရှင်းရန်)',
     aiTransMy: '→ မြန်မာဘာသာပြန်',
     aiTransEn: '→ English Translate',
     aiDialogue: '→ Podcast Dialogue',
     aiUndo: '↩ Undo',
-    aiWorking: 'AI ပြုပြင်နေပါသည်...',
-    charsLabel: 'စာလုံးရေ',
-    wordsLabel: 'စကားလုံး',
-    chunksLabel: 'အပိုင်း (Chunks)',
-    estLabel: 'ခန့်မှန်းကြာချိန်',
-    cancelBtn: 'ရပ်တန့်ရန်',
-    resumeBtn: 'ကျန်အပိုင်း ဆက်ထုတ်ရန်',
+    uploadTxt: 'ဖိုင် (.txt)',
+    sampleBtn: 'နမူနာ',
+    dialogueSampleBtn: 'Dialogue နမူနာ',
+    dialogueEmpty: '"Host: စာသား" ပုံစံဖြင့် ရေးပါ (ဥပမာ Host: မင်္ဂလာပါ)',
+    settingsShort: 'ချိန်ညှိချက်',
+    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
+    polishDesc: 'အသံကို ပိုမိုကြည်လင်နွေးထွေးအောင် ညှိပေးမည်',
+    modelLabel: 'Model',
+    chunkSizeLabel: 'တစ်ပိုင်း စာလုံးရေ',
+    pauseLabel: 'အပိုင်းကြား ရပ်ချိန်',
+    styleNatural: 'သဘာဝ',
+    styleStory: 'ပုံပြော',
+    styleNews: 'သတင်း',
+    styleComedy: 'ဟာသ',
+    styleCalm: 'အေးဆေး',
+    styleDramatic: 'ရုပ်ရှင်',
+    styleCustom: 'Custom',
+    charsUnit: 'စာလုံး',
+    cancelBtn: 'ရပ်ရန်',
+    resumeBtn: 'ဆက်ထုတ်ရန်',
     generateBtn: 'အသံဖိုင် ထုတ်မည်',
-    generatingBtn: 'အသံထုတ်နေပါသည်...',
-    readyBadge: 'အသင့်ဖြစ်ပါပြီ',
-    downloadWavBtn: 'WAV (.wav)',
-    downloadMp3Btn: 'MP3 (.mp3)',
-    downloadSrtBtn: 'Subtitle (.srt)',
-    encodingMp3: 'MP3 ပြောင်းနေ...',
-    chunksCardTitle: 'အပိုင်းအလိုက် ပြင်ဆင်ပြီး ပြန်ထုတ်ရန်',
-    chunksCardDesc: 'မကြိုက်သော အပိုင်းတစ်ခုတည်းကိုသာ စာသားပြင်ပြီး ပြန်ထုတ်နိုင်ပါတယ် (ကျန်အပိုင်းများ ပြန်မလုပ်ရပါ)။',
+    generatingBtn: 'ထုတ်နေပါသည်...',
+    encodingMp3: 'MP3...',
+    chunksAccordionLabel: (n) => `အပိုင်းအလိုက် ပြင်ရန် / ပြန်ထုတ်ရန် (${n} ပိုင်း)`,
     chunkPlay: 'နားထောင်',
     chunkRegen: 'ပြန်ထုတ်',
     chunkRegening: 'ထုတ်နေ...',
-    historyTitle: 'ထုတ်ထားပြီးသော အသံဖိုင်များ',
-    clearHistoryBtn: 'အားလုံးဖျက်ရန်',
     voiceTitle: 'အသံရွေးချယ်ရန်',
-    voiceDesc: 'ကြိုက်နှစ်သက်ရာ အသံအမျိုးအစားကို ရွေးပါ',
-    previewBtn: 'အသံစမ်းရန်',
     filterAll: 'အားလုံး (18)',
     filterMale: 'အမျိုးသား',
     filterFemale: 'အမျိုးသမီး',
-    settingsTitle: 'အသံဟန် နှင့် စနစ်ချိန်ညှိချက်',
-    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
-    polishDesc: 'အသံကို ပိုမိုကြည်လင်နွေးထွေးပြီး Studio Mic အရည်အသွေးဖြစ်အောင် ညှိပေးမည်',
-    styleLabel: 'ပြောဟန် (Speaking Style)',
-    styleNatural: 'သဘာဝအတိုင်း ကြည်လင်ပြတ်သားစွာ (Natural)',
-    styleStory: 'YouTube ပုံပြောဟန် (Charismatic Storyteller)',
-    styleNews: 'သတင်းကြေညာဟန် (News Anchor)',
-    styleComedy: 'ဟာသသွက်သွက် (Energetic Comedy)',
-    styleCalm: 'အေးအေးဆေးဆေး နူးညံ့စွာ (Calm & Warm)',
-    styleDramatic: 'ရင်ခုန်စိတ်လှုပ်ရှားဖွယ် (Dramatic Cinema)',
-    styleCustom: 'ကိုယ်တိုင်ရေးသတ်မှတ်မည် (Custom)',
-    customStyleLabel: 'ကိုယ်ပိုင် Style ညွှန်ကြားချက်',
-    modelLabel: 'Gemini TTS Model',
-    chunkSizeLabel: 'တစ်ပိုင်း စာလုံးရေ',
-    pauseLabel: 'အပိုင်းကြား ခဏရပ်',
+    historyTitle: 'ထုတ်ထားပြီးသော အသံဖိုင်များ',
+    clearHistoryBtn: 'အားလုံးဖျက်',
+    historyEmpty: 'သိမ်းထားသော အသံဖိုင် မရှိသေးပါ။',
     toastKeySaved: 'API Key သိမ်းဆည်းပြီးပါပြီ!',
     toastKeyCleared: 'API Key ဖျက်လိုက်ပါပြီ',
     toastPasteFail: 'Clipboard မှ Paste မလုပ်နိုင်ပါ — Ctrl+V / Cmd+V ဖြင့် ထည့်ပေးပါ',
-    toastAiDone: 'AI ဖြင့် စာသားပြုပြင်ပြီးပါပြီ! (Undo ဖြင့် ပြန်ယူနိုင်သည်)',
+    toastAiDone: 'AI ဖြင့် စာသားပြုပြင်ပြီးပါပြီ!',
     toastUndoDone: 'မူလစာသားသို့ ပြန်ပြောင်းပြီးပါပြီ',
     toastMp3Ready: 'MP3 ဖိုင် Download ဆွဲပြီးပါပြီ!',
     toastSrtReady: 'Subtitle (.srt) Download ဆွဲပြီးပါပြီ!',
-    toastChunkUpdated: 'အပိုင်း ပြန်ထုတ်ပြီး မူလအသံဖိုင်ထဲ ပြန်ပေါင်းပြီးပါပြီ!',
-    errNoKey: 'ကျေးဇူးပြု၍ အပေါ်တွင် Google AI Studio API Key အရင်ထည့်ပေးပါ။',
+    toastChunkUpdated: 'အပိုင်း ပြန်ထုတ်ပြီး ပေါင်းစပ်ပြီးပါပြီ!',
     errNoText: 'အသံပြောင်းလိုသော စာသား အရင်ထည့်ပေးပါ။',
-    returningHint: 'Google AI Studio မှ Key ကို Copy ကူးပြီးပြီဆိုရင် Paste ခလုတ်ကို နှိပ်လိုက်ပါ!',
+    returningHint: 'Google AI Studio မှ Key Copy ကူးပြီးပြီဆိုရင် Paste ခလုတ်ကို နှိပ်လိုက်ပါ!',
   },
   en: {
-    subtitle: 'Unlimited Text-to-Speech Powered by Google Gemini',
-    statusDisconnected: 'API Key Not Set',
-    statusConnected: 'API Key Connected',
-    apiTitle: 'Connect Google AI Studio API Key',
+    apiKeyShort: 'API Key',
+    apiConnectedShort: 'Connected',
+    historyShort: 'History',
+    apiNoticeText: 'API Key not connected yet',
+    apiNoticeBtn: 'Connect API Key →',
+    apiTitle: 'Google AI Studio API Key',
     apiDesc: 'Your API key is stored locally in your browser and sent directly to Google Gemini API.',
-    step1: 'Click the button below to open Google AI Studio',
-    step2: 'Click "Create API key" and copy your key',
-    step3: 'Come back here and click Paste to start generating',
     getApiKeyBtn: 'Get API Key from Google AI Studio',
     pasteBtn: 'Paste',
     clearBtn: 'Clear',
-    modeSingle: 'Single Voice',
-    modeDialogue: 'Multi-Speaker Dialogue (2–4)',
-    scriptTitle: 'Enter Text to Convert to Speech',
-    scriptDesc: 'Paste any length of text — it automatically splits into smart chunks and merges into one seamless audio file.',
-    uploadTxt: 'Upload .txt',
-    sampleBtn: 'Sample Text',
-    dialogueBadge: 'Detected Speakers & Voices',
-    dialogueFormatHint: 'Format lines as "Speaker: dialogue text" (e.g. Host: Welcome to the show!)',
-    dialogueSampleBtn: 'Load Dialogue Sample',
-    dialogueEmpty: 'Write lines starting with "Host: ..." or "Guest: ..." to assign voices.',
-    aiToolsLabel: 'AI Tools',
+    doneBtn: 'Done',
+    step1: 'Click the button above to open Google AI Studio',
+    step2: 'Click "Create API key" and copy your key',
+    step3: 'Come back here and click Paste to connect',
+    modeSingle: 'Single',
+    modeDialogue: 'Dialogue',
+    aiMenuBtn: '✨ AI Tools ▾',
+    aiWorking: '✨ Working...',
     aiClean: 'Clean Script',
     aiTransMy: '→ Burmese',
     aiTransEn: '→ English',
     aiDialogue: '→ Podcast Dialogue',
     aiUndo: '↩ Undo',
-    aiWorking: 'AI transforming...',
-    charsLabel: 'Characters',
-    wordsLabel: 'Words',
-    chunksLabel: 'Chunks',
-    estLabel: 'Est. Length',
+    uploadTxt: 'Upload .txt',
+    sampleBtn: 'Sample',
+    dialogueSampleBtn: 'Dialogue Sample',
+    dialogueEmpty: 'Format lines as "Host: text" to assign voices',
+    settingsShort: 'Settings',
+    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
+    polishDesc: 'Enhances vocal clarity, warmth, and broadcast loudness',
+    modelLabel: 'Model',
+    chunkSizeLabel: 'Chunk Size',
+    pauseLabel: 'Chunk Pause',
+    styleNatural: 'Natural',
+    styleStory: 'Storyteller',
+    styleNews: 'News',
+    styleComedy: 'Comedy',
+    styleCalm: 'Calm',
+    styleDramatic: 'Dramatic',
+    styleCustom: 'Custom',
+    charsUnit: 'chars',
     cancelBtn: 'Stop',
-    resumeBtn: 'Resume Remaining',
+    resumeBtn: 'Resume',
     generateBtn: 'Generate Speech',
     generatingBtn: 'Generating...',
-    readyBadge: 'Ready',
-    downloadWavBtn: 'WAV (.wav)',
-    downloadMp3Btn: 'MP3 (.mp3)',
-    downloadSrtBtn: 'Subtitle (.srt)',
-    encodingMp3: 'Encoding MP3...',
-    chunksCardTitle: 'Per-Chunk Editor & Re-generate',
-    chunksCardDesc: 'Edit and re-synthesize a single chunk without re-running the entire script.',
+    encodingMp3: 'MP3...',
+    chunksAccordionLabel: (n) => `Edit / Re-generate Chunks (${n})`,
     chunkPlay: 'Play',
     chunkRegen: 'Re-generate',
     chunkRegening: 'Working...',
-    historyTitle: 'Saved Audio History (Offline)',
-    clearHistoryBtn: 'Clear All',
     voiceTitle: 'Choose Voice',
-    voiceDesc: 'Select your preferred speaker voice',
-    previewBtn: 'Test Voice',
     filterAll: 'All (18)',
     filterMale: 'Male',
     filterFemale: 'Female',
-    settingsTitle: 'Style & Engine Settings',
-    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
-    polishDesc: 'Enhances clarity, warmth, and broadcast loudness on every chunk',
-    styleLabel: 'Speaking Style',
-    styleNatural: 'Natural & Clear',
-    styleStory: 'YouTube Storyteller',
-    styleNews: 'Broadcast News Anchor',
-    styleComedy: 'Energetic Comedy',
-    styleCalm: 'Calm & Soothing',
-    styleDramatic: 'Dramatic Cinema',
-    styleCustom: 'Custom Style Instruction',
-    customStyleLabel: 'Custom Style Prompt',
-    modelLabel: 'Gemini TTS Model',
-    chunkSizeLabel: 'Chunk Size',
-    pauseLabel: 'Chunk Pause',
+    historyTitle: 'Saved Audio History',
+    clearHistoryBtn: 'Clear All',
+    historyEmpty: 'No saved audio yet.',
     toastKeySaved: 'API Key saved!',
     toastKeyCleared: 'API Key cleared',
-    toastPasteFail: 'Clipboard access blocked — press Ctrl+V / Cmd+V in the box',
-    toastAiDone: 'Script updated with AI! Click Undo to revert.',
+    toastPasteFail: 'Clipboard blocked — press Ctrl+V / Cmd+V in the box',
+    toastAiDone: 'Script updated with AI!',
     toastUndoDone: 'Previous script restored',
-    toastMp3Ready: 'MP3 download started!',
+    toastMp3Ready: 'MP3 downloaded!',
     toastSrtReady: 'Subtitle (.srt) downloaded!',
-    toastChunkUpdated: 'Chunk re-generated and master audio re-stitched!',
-    errNoKey: 'Please enter your Google AI Studio API Key above first.',
-    errNoText: 'Please enter some text to convert to speech.',
-    returningHint: 'Welcome back! Click the highlighted Paste button to insert your copied API Key.',
+    toastChunkUpdated: 'Chunk re-generated and re-stitched!',
+    errNoText: 'Please enter some text first.',
+    returningHint: 'Welcome back! Click the highlighted Paste button to insert your key.',
   },
 };
 
 const SAMPLE_TEXTS = {
   my: `မင်္ဂလာပါ! Gemini TTS Studio မှ ကြိုဆိုပါတယ်။
 
-ဒီ Application မှာ စာလုံးရေ ဘယ်လောက်ပဲ ထည့်ထည့် အလိုအလျောက် အပိုင်းလေးတွေ ခွဲပြီး ကြည်လင်ပြတ်သားတဲ့ အသံဖိုင် တစ်ဖိုင်တည်းအဖြစ် ပြန်ပေါင်းထုတ်ပေးနိုင်ပါတယ်။ ကြိုက်နှစ်သက်ရာ အသံအမျိုးအစားကို ရွေးချယ်ပြီး ချက်ချင်း Download ဆွဲလို့ရပါပြီ။`,
+ဒီနေရာမှာ စာလုံးရေ ဘယ်လောက်ပဲ ထည့်ထည့် အလိုအလျောက် အပိုင်းခွဲပြီး ကြည်လင်ပြတ်သားတဲ့ အသံဖိုင် တစ်ဖိုင်တည်းအဖြစ် ပြန်ပေါင်းထုတ်ပေးနိုင်ပါတယ်။ ကြိုက်နှစ်သက်ရာ အသံကို ရွေးချယ်ပြီး WAV၊ MP3 နဲ့ SRT စာတန်းထိုးတွေပါ ချက်ချင်း Download ဆွဲလို့ရပါပြီ။`,
   en: `Welcome to Gemini TTS Studio!
 
-You can paste a single sentence or an entire ten-thousand-word script. The app automatically splits your text at natural sentence boundaries, synthesizes every part with Gemini 3.8 TTS, and stitches everything into one seamless downloadable WAV or MP3 file.`,
+Paste a single sentence or an entire ten-thousand-word script. It automatically splits your text at natural boundaries, synthesizes every part with studio polish, and exports WAV, MP3, and synced SRT subtitles in one click.`,
 };
 
 const SAMPLE_DIALOGUES = {
   my: `Host: မင်္ဂလာပါ! ဒီနေ့ Podcast အစီအစဉ်ကနေ ကြိုဆိုပါတယ်။
 Guest: မင်္ဂလာပါဗျာ၊ ဒီနေ့ ဘယ်အကြောင်းအရာကို ဆွေးနွေးကြမှာလဲ။
-Host: AI အသံနည်းပညာတွေ ဘယ်လောက်တောင် တိုးတက်လာပြီလဲဆိုတာ ပြောပြပေးချင်ပါတယ်။
-Guest: တကယ်ကို အံ့ဩစရာပါပဲ! အခုဆိုရင် စကားပြောခန်းတွေကိုပါ သဘာဝကျကျ အသံထုတ်နိုင်နေပြီနော်။`,
-  en: `Host: Welcome back to Tech Pulse! Today we have a very special topic.
-Guest: Thanks for having me! I hear we are testing live multi-speaker AI voices.
-Host: That's right. Each speaker gets their own distinct studio-polished voice automatically.
-Guest: And it even exports MP3 and synced SRT subtitles in one click. That's awesome!`,
+Host: AI အသံနည်းပညာတွေ ဘယ်လောက်တောင် သဘာဝကျလာပြီလဲဆိုတာ ပြောပြပေးချင်ပါတယ်။
+Guest: တကယ်ကို အံ့ဩစရာပါပဲ! အခုဆိုရင် စကားပြောခန်းတွေကိုပါ တိုက်ရိုက် အသံထုတ်နိုင်နေပြီနော်။`,
+  en: `Host: Welcome back to Tech Pulse! Today we have a special demo.
+Guest: Thanks for having me! Are we testing live multi-speaker AI voices?
+Host: Yes! Each speaker automatically gets their own studio-polished voice.
+Guest: And it exports MP3 and SRT subtitles in one click. That is awesome!`,
 };
 
 // ===== App State =====
@@ -232,7 +205,7 @@ const state = {
   apiKey: localStorage.getItem('gtts_api_key') || '',
   selectedVoice: localStorage.getItem('gtts_voice') || 'Puck',
   genderFilter: 'all',
-  mode: localStorage.getItem('gtts_mode') || 'single', // 'single' | 'dialogue'
+  mode: localStorage.getItem('gtts_mode') || 'single',
   studioPolish: localStorage.getItem('gtts_studio_polish') !== 'false',
   speakerVoiceMap: {},
   detectedSpeakers: [],
@@ -242,7 +215,6 @@ const state = {
   abortController: null,
   wentToStudio: false,
 
-  // Active player output
   currentWavBlob: null,
   currentWavUrl: null,
   currentSrtText: '',
@@ -253,11 +225,8 @@ const state = {
   currentPauseMs: 180,
   currentHistoryId: null,
 
-  // Active generated chunks for Per-Chunk Editor & MP3 encoding
-  activeChunks: [], // [{ index, text, turns, pcm, durationSec, model, mode, voice, voiceMap, style }]
+  activeChunks: [],
   chunkPreviewAudio: null,
-
-  // Restored + live IndexedDB history
   history: [],
   pendingJob: null,
 };
@@ -266,43 +235,55 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 const els = {
-  apiCard: $('apiCard'),
-  apiCardBody: $('apiCardBody'),
-  toggleApiCardBtn: $('toggleApiCardBtn'),
-  apiStatusPill: $('apiStatusPill'),
+  apiKeyOpenBtn: $('apiKeyOpenBtn'),
   apiStatusText: $('apiStatusText'),
-  getApiKeyBtn: $('getApiKeyBtn'),
-  apiKeyInput: $('apiKeyInput'),
-  toggleKeyVisBtn: $('toggleKeyVisBtn'),
-  pasteKeyBtn: $('pasteKeyBtn'),
-  clearKeyBtn: $('clearKeyBtn'),
-  apiHintMsg: $('apiHintMsg'),
-
+  historyOpenBtn: $('historyOpenBtn'),
+  historyBadge: $('historyBadge'),
   langMy: $('langMy'),
   langEn: $('langEn'),
 
+  apiNoticeBar: $('apiNoticeBar'),
+  apiNoticeConnectBtn: $('apiNoticeConnectBtn'),
+
   modeSingleBtn: $('modeSingleBtn'),
   modeDialogueBtn: $('modeDialogueBtn'),
-  dialoguePanel: $('dialoguePanel'),
-  dialogueSampleBtn: $('dialogueSampleBtn'),
-  speakerMappingList: $('speakerMappingList'),
+  aiMenuBtn: $('aiMenuBtn'),
+  aiMenuBtnText: $('aiMenuBtnText'),
+  aiMenuDropdown: $('aiMenuDropdown'),
+  aiUndoDivider: $('aiUndoDivider'),
+  aiUndoMenuBtn: $('aiUndoMenuBtn'),
+  aiUndoInlineBtn: $('aiUndoInlineBtn'),
 
-  aiUndoBtn: $('aiUndoBtn'),
-  aiToolStatus: $('aiToolStatus'),
-
-  textInput: $('textInput'),
   txtFileInput: $('txtFileInput'),
   sampleTextBtn: $('sampleTextBtn'),
   clearTextBtn: $('clearTextBtn'),
-  charCount: $('charCount'),
-  wordCount: $('wordCount'),
-  chunkCount: $('chunkCount'),
-  estDuration: $('estDuration'),
 
-  generateBtn: $('generateBtn'),
-  generateBtnText: $('generateBtnText'),
+  dialoguePanel: $('dialoguePanel'),
+  speakerMappingList: $('speakerMappingList'),
+  dialogueSampleBtn: $('dialogueSampleBtn'),
+
+  textInput: $('textInput'),
+  customStyleWrap: $('customStyleWrap'),
+  customStyleInput: $('customStyleInput'),
+
+  advancedPanel: $('advancedPanel'),
+  toggleAdvancedBtn: $('toggleAdvancedBtn'),
+  studioPolishToggle: $('studioPolishToggle'),
+  modelSelect: $('modelSelect'),
+  chunkSizeSelect: $('chunkSizeSelect'),
+  pauseMsSelect: $('pauseMsSelect'),
+
+  openVoiceModalBtn: $('openVoiceModalBtn'),
+  selectedVoiceLabel: $('selectedVoiceLabel'),
+  previewVoiceBtn: $('previewVoiceBtn'),
+  stylePresetSelect: $('stylePresetSelect'),
+
+  charCountText: $('charCountText'),
   cancelBtn: $('cancelBtn'),
   resumeBtn: $('resumeBtn'),
+  generateBtn: $('generateBtn'),
+  generateBtnText: $('generateBtnText'),
+
   progressPanel: $('progressPanel'),
   progressLabel: $('progressLabel'),
   progressPercent: $('progressPercent'),
@@ -328,30 +309,35 @@ const els = {
   speedSelect: $('speedSelect'),
   audioEl: $('audioEl'),
 
-  chunksCard: $('chunksCard'),
-  chunksCardCount: $('chunksCardCount'),
-  toggleChunksBtn: $('toggleChunksBtn'),
+  chunksDetails: $('chunksDetails'),
+  chunksSummaryText: $('chunksSummaryText'),
   chunksList: $('chunksList'),
 
-  historyCard: $('historyCard'),
-  historyCount: $('historyCount'),
-  clearHistoryBtn: $('clearHistoryBtn'),
-  historyList: $('historyList'),
+  // Modals & Drawer
+  apiModal: $('apiModal'),
+  closeApiModalBtn: $('closeApiModalBtn'),
+  doneApiModalBtn: $('doneApiModalBtn'),
+  getApiKeyBtn: $('getApiKeyBtn'),
+  apiKeyInput: $('apiKeyInput'),
+  toggleKeyVisBtn: $('toggleKeyVisBtn'),
+  pasteKeyBtn: $('pasteKeyBtn'),
+  clearKeyBtn: $('clearKeyBtn'),
+  apiHintMsg: $('apiHintMsg'),
 
+  voiceModal: $('voiceModal'),
+  closeVoiceModalBtn: $('closeVoiceModalBtn'),
   voiceGrid: $('voiceGrid'),
-  previewVoiceBtn: $('previewVoiceBtn'),
-  studioPolishToggle: $('studioPolishToggle'),
-  stylePresetSelect: $('stylePresetSelect'),
-  customStyleWrap: $('customStyleWrap'),
-  customStyleInput: $('customStyleInput'),
-  modelSelect: $('modelSelect'),
-  chunkSizeSelect: $('chunkSizeSelect'),
-  pauseMsSelect: $('pauseMsSelect'),
+
+  historyDrawerBackdrop: $('historyDrawerBackdrop'),
+  closeHistoryDrawerBtn: $('closeHistoryDrawerBtn'),
+  clearHistoryBtn: $('clearHistoryBtn'),
+  historyCount: $('historyCount'),
+  historyList: $('historyList'),
 
   toast: $('toast'),
 };
 
-// ===== Utility Functions =====
+// ===== Utilities =====
 function t(key) {
   return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
 }
@@ -361,7 +347,7 @@ function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3200);
+  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3000);
 }
 
 function showError(msg) {
@@ -410,18 +396,6 @@ function triggerDownloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function requireApiKey() {
-  const apiKey = state.apiKey.trim();
-  if (!apiKey) {
-    showError(t('errNoKey'));
-    els.apiCard.classList.remove('collapsed');
-    els.apiCardBody.classList.remove('hidden');
-    els.apiKeyInput.focus();
-    return null;
-  }
-  return apiKey;
-}
-
 function getSelectedStylePrompt() {
   const preset = els.stylePresetSelect.value;
   if (preset === 'custom') {
@@ -430,7 +404,49 @@ function getSelectedStylePrompt() {
   return STYLE_PROMPTS[preset] || STYLE_PROMPTS.natural;
 }
 
-// ===== Mode & Speaker-to-Voice Mapping =====
+// ===== Modals & Drawer Controls =====
+function openApiModal() {
+  els.apiModal.classList.remove('hidden');
+  setTimeout(() => els.apiKeyInput.focus(), 40);
+}
+
+function closeApiModal() {
+  els.apiModal.classList.add('hidden');
+}
+
+function openVoiceModal() {
+  renderVoices();
+  els.voiceModal.classList.remove('hidden');
+}
+
+function closeVoiceModal() {
+  els.voiceModal.classList.add('hidden');
+}
+
+function openHistoryDrawer() {
+  renderHistory();
+  els.historyDrawerBackdrop.classList.remove('hidden');
+}
+
+function closeHistoryDrawer() {
+  els.historyDrawerBackdrop.classList.add('hidden');
+}
+
+function closeAiDropdown() {
+  els.aiMenuDropdown.classList.add('hidden');
+  els.aiMenuBtn.setAttribute('aria-expanded', 'false');
+}
+
+function requireApiKey() {
+  const apiKey = state.apiKey.trim();
+  if (!apiKey) {
+    openApiModal();
+    return null;
+  }
+  return apiKey;
+}
+
+// ===== Mode & Speaker Mapping =====
 function setMode(mode) {
   state.mode = mode === 'dialogue' ? 'dialogue' : 'single';
   localStorage.setItem('gtts_mode', state.mode);
@@ -443,9 +459,7 @@ function setMode(mode) {
   els.dialoguePanel.classList.toggle('hidden', !isDialogue);
 
   updateTextPlaceholder();
-  if (isDialogue) {
-    refreshSpeakerMapping();
-  }
+  if (isDialogue) refreshSpeakerMapping();
   updateTextStats();
 }
 
@@ -458,8 +472,8 @@ function updateTextPlaceholder() {
   } else {
     els.textInput.placeholder =
       state.lang === 'my'
-        ? 'ဒီနေရာမှာ မြန်မာစာ သို့မဟုတ် အင်္ဂလိပ်စာ စာလုံးရေ အကန့်အသတ်မရှိ ရေးထည့် သို့မဟုတ် Copy Paste ချလိုက်ပါ...'
-        : 'Type or paste unlimited text here (Burmese, English, or any language)...';
+        ? 'အသံပြောင်းလိုသော စာသားကို ဒီနေရာမှာ ရေးထည့် သို့မဟုတ် Paste ချလိုက်ပါ...'
+        : 'Type or paste your text here (Burmese, English, or any language)...';
   }
 }
 
@@ -469,7 +483,6 @@ function refreshSpeakerMapping() {
   const parsed = window.AIFeatures.parseDialogueTurns(text);
   state.detectedSpeakers = parsed.speakers || [];
 
-  // Assign default distinct voices to newly detected speakers
   state.detectedSpeakers.forEach((spk, idx) => {
     if (!state.speakerVoiceMap[spk]) {
       state.speakerVoiceMap[spk] = DEFAULT_DIALOGUE_VOICES[idx % DEFAULT_DIALOGUE_VOICES.length];
@@ -482,7 +495,7 @@ function refreshSpeakerMapping() {
 function renderSpeakerMapping() {
   els.speakerMappingList.innerHTML = '';
   if (!state.detectedSpeakers.length) {
-    const empty = document.createElement('div');
+    const empty = document.createElement('span');
     empty.className = 'speaker-empty';
     empty.textContent = t('dialogueEmpty');
     els.speakerMappingList.appendChild(empty);
@@ -490,13 +503,17 @@ function renderSpeakerMapping() {
   }
 
   for (const spk of state.detectedSpeakers) {
-    const row = document.createElement('div');
-    row.className = 'speaker-row';
+    const chip = document.createElement('div');
+    chip.className = 'speaker-chip';
 
     const nameSpan = document.createElement('span');
-    nameSpan.className = 'speaker-name';
+    nameSpan.className = 'speaker-chip-name';
     nameSpan.title = spk;
     nameSpan.textContent = spk;
+
+    const arrow = document.createElement('span');
+    arrow.className = 'speaker-arrow';
+    arrow.textContent = '→';
 
     const select = document.createElement('select');
     select.className = 'speaker-voice-select';
@@ -505,7 +522,7 @@ function renderSpeakerMapping() {
     for (const v of VOICES) {
       const opt = document.createElement('option');
       opt.value = v.id;
-      opt.textContent = `${v.id} (${v.gender === 'male' ? (state.lang === 'my' ? 'ကျား' : 'M') : (state.lang === 'my' ? 'မ' : 'F')})`;
+      opt.textContent = v.id;
       if (state.speakerVoiceMap[spk] === v.id) opt.selected = true;
       select.appendChild(opt);
     }
@@ -514,14 +531,34 @@ function renderSpeakerMapping() {
       state.speakerVoiceMap[spk] = select.value;
     });
 
-    row.appendChild(nameSpan);
-    row.appendChild(select);
-    els.speakerMappingList.appendChild(row);
+    chip.appendChild(nameSpan);
+    chip.appendChild(arrow);
+    chip.appendChild(select);
+    els.speakerMappingList.appendChild(chip);
   }
 }
 
-// ===== AI Script Cleaner & Translator Toolbar =====
+// ===== AI Script Tools =====
+function updateUndoButtons() {
+  const hasUndo = state.undoText !== null;
+  els.aiUndoInlineBtn.classList.toggle('hidden', !hasUndo);
+  els.aiUndoMenuBtn.classList.toggle('hidden', !hasUndo);
+  els.aiUndoDivider.classList.toggle('hidden', !hasUndo);
+}
+
+function performUndo() {
+  if (state.undoText === null) return;
+  els.textInput.value = state.undoText;
+  state.undoText = null;
+  updateUndoButtons();
+  closeAiDropdown();
+  if (state.mode === 'dialogue') refreshSpeakerMapping();
+  updateTextStats();
+  showToast(t('toastUndoDone'));
+}
+
 async function runAiScriptTool(mode) {
+  closeAiDropdown();
   showError('');
   const apiKey = requireApiKey();
   if (!apiKey) return;
@@ -538,10 +575,8 @@ async function runAiScriptTool(mode) {
   }
 
   state.isAiTransforming = true;
-  const toolBtns = document.querySelectorAll('.ai-tool-btn[data-ai-mode]');
-  toolBtns.forEach((b) => { b.disabled = true; });
-  els.aiToolStatus.textContent = t('aiWorking');
-  els.aiToolStatus.classList.remove('hidden');
+  els.aiMenuBtn.disabled = true;
+  els.aiMenuBtnText.textContent = t('aiWorking');
 
   try {
     const prevText = els.textInput.value;
@@ -554,7 +589,7 @@ async function runAiScriptTool(mode) {
     if (transformed && transformed.trim()) {
       state.undoText = prevText;
       els.textInput.value = transformed.trim();
-      els.aiUndoBtn.classList.remove('hidden');
+      updateUndoButtons();
 
       if (mode === 'dialogue' && state.mode !== 'dialogue') {
         setMode('dialogue');
@@ -568,12 +603,34 @@ async function runAiScriptTool(mode) {
     showError(err.message || String(err));
   } finally {
     state.isAiTransforming = false;
-    toolBtns.forEach((b) => { b.disabled = false; });
-    els.aiToolStatus.classList.add('hidden');
+    els.aiMenuBtn.disabled = false;
+    els.aiMenuBtnText.textContent = t('aiMenuBtn');
   }
 }
 
 // ===== UI Rendering =====
+function updateSelectedVoiceButton() {
+  const v = VOICES.find((item) => item.id === state.selectedVoice) || VOICES[0];
+  const gLabel =
+    v.gender === 'male'
+      ? (state.lang === 'my' ? 'ကျား' : 'M')
+      : (state.lang === 'my' ? 'မ' : 'F');
+  els.selectedVoiceLabel.textContent = `${v.id} · ${gLabel}`;
+}
+
+function updateApiStatusUI() {
+  const hasKey = state.apiKey.trim().length > 10;
+  els.apiKeyOpenBtn.classList.toggle('connected', hasKey);
+  els.apiKeyOpenBtn.classList.toggle('disconnected', !hasKey);
+  els.apiStatusText.textContent = hasKey ? t('apiConnectedShort') : t('apiKeyShort');
+  els.apiNoticeBar.classList.toggle('hidden', hasKey);
+
+  if (hasKey) {
+    els.pasteKeyBtn.classList.remove('btn-pulse');
+    els.apiHintMsg.classList.add('hidden');
+  }
+}
+
 function applyLanguage() {
   document.documentElement.lang = state.lang;
   els.langMy.classList.toggle('active', state.lang === 'my');
@@ -581,31 +638,22 @@ function applyLanguage() {
 
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.getAttribute('data-i18n');
-    if (key) node.textContent = t(key);
+    const val = key ? t(key) : null;
+    if (typeof val === 'string') node.textContent = val;
   });
 
   els.apiKeyInput.placeholder =
     state.lang === 'my'
-      ? 'AIzaSy... (API Key ကို ဒီမှာ Paste ချပါ)'
-      : 'AIzaSy... (Paste your Google AI Studio API Key)';
+      ? 'AIzaSy... (API Key ကို Paste ချပါ)'
+      : 'AIzaSy... (Paste your API Key)';
 
   updateTextPlaceholder();
   updateApiStatusUI();
-  renderVoices();
+  updateSelectedVoiceButton();
+  updateTextStats();
   if (state.mode === 'dialogue') renderSpeakerMapping();
   if (state.activeChunks.length) renderChunksList();
-  if (state.history.length) renderHistory();
-}
-
-function updateApiStatusUI() {
-  const hasKey = state.apiKey.trim().length > 10;
-  els.apiStatusPill.classList.toggle('connected', hasKey);
-  els.apiStatusPill.classList.toggle('disconnected', !hasKey);
-  els.apiStatusText.textContent = hasKey ? t('statusConnected') : t('statusDisconnected');
-  if (hasKey) {
-    els.pasteKeyBtn.classList.remove('btn-pulse');
-    els.apiHintMsg.classList.add('hidden');
-  }
+  renderHistory();
 }
 
 function renderVoices() {
@@ -623,8 +671,8 @@ function renderVoices() {
 
     const genderLabel =
       v.gender === 'male'
-        ? state.lang === 'my' ? 'ကျား' : 'Male'
-        : state.lang === 'my' ? 'မ' : 'Female';
+        ? (state.lang === 'my' ? 'ကျား' : 'Male')
+        : (state.lang === 'my' ? 'မ' : 'Female');
 
     btn.innerHTML = `
       <div class="voice-item-top">
@@ -637,7 +685,8 @@ function renderVoices() {
     btn.addEventListener('click', () => {
       state.selectedVoice = v.id;
       localStorage.setItem('gtts_voice', v.id);
-      renderVoices();
+      updateSelectedVoiceButton();
+      closeVoiceModal();
     });
 
     els.voiceGrid.appendChild(btn);
@@ -647,31 +696,11 @@ function renderVoices() {
 function updateTextStats() {
   const text = els.textInput.value;
   localStorage.setItem('gtts_draft_text', text);
-
   const chars = text.length;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
-
-  let chunkTotal = 0;
-  if (text.trim() && window.AIFeatures) {
-    if (state.mode === 'dialogue') {
-      const parsed = window.AIFeatures.parseDialogueTurns(text);
-      const batches = window.AIFeatures.groupDialogueIntoBatches(parsed.turns, maxChunk);
-      chunkTotal = batches.length;
-    } else {
-      chunkTotal = window.AIFeatures.splitTextIntoChunks(text, maxChunk).length;
-    }
-  }
-
-  const estSec = Math.round(chars / 13);
-
-  els.charCount.textContent = chars.toLocaleString();
-  els.wordCount.textContent = words.toLocaleString();
-  els.chunkCount.textContent = chunkTotal.toLocaleString();
-  els.estDuration.textContent = formatTime(estSec);
+  els.charCountText.textContent = `${chars.toLocaleString()} ${t('charsUnit')}`;
 }
 
-// ===== Waveform Visualization =====
+// ===== Light-Mode Waveform Visualization =====
 function drawWaveform(progressRatio = 0) {
   const canvas = els.waveformCanvas;
   const dpr = window.devicePixelRatio || 1;
@@ -697,11 +726,11 @@ function drawWaveform(progressRatio = 0) {
 
   for (let i = 0; i < barCount; i++) {
     const x = i * (barW + gap);
-    const barH = Math.max(4, peaks[i] * (h - 10));
+    const barH = Math.max(4, peaks[i] * (h - 8));
     const y = (h - barH) / 2;
     const isPlayed = i / barCount <= progressRatio;
 
-    ctx.fillStyle = isPlayed ? '#6366f1' : 'rgba(154, 164, 184, 0.32)';
+    ctx.fillStyle = isPlayed ? '#111827' : '#d1d5db';
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(x, y, barW, barH, 2);
@@ -785,7 +814,6 @@ async function loadAudioOutput({
       console.warn('HistoryDB saveItem failed:', e);
     }
 
-    // Update in-memory list
     const existingIdx = state.history.findIndex((h) => h.id === id);
     const uiEntry = { ...record, url, filenameBase };
     if (existingIdx >= 0) {
@@ -823,13 +851,20 @@ async function loadHistoryFromDB() {
 }
 
 function renderHistory() {
-  if (!state.history.length) {
-    els.historyCard.classList.add('hidden');
+  const count = state.history.length;
+  els.historyCount.textContent = String(count);
+  els.historyBadge.textContent = String(count);
+  els.historyBadge.classList.toggle('hidden', count === 0);
+  els.clearHistoryBtn.classList.toggle('hidden', count === 0);
+
+  els.historyList.innerHTML = '';
+  if (!count) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = t('historyEmpty');
+    els.historyList.appendChild(empty);
     return;
   }
-  els.historyCard.classList.remove('hidden');
-  els.historyCount.textContent = String(state.history.length);
-  els.historyList.innerHTML = '';
 
   for (const item of state.history) {
     const row = document.createElement('div');
@@ -839,14 +874,14 @@ function renderHistory() {
     const hasSrt = Boolean(item.srtText && item.srtText.trim());
 
     row.innerHTML = `
-      <div class="history-item-info">
+      <div>
         <div class="history-item-title">${escapeHtml(item.title)}</div>
         <div class="history-item-meta">${escapeHtml(modeBadge)}${escapeHtml(item.voice)} · ${formatTime(item.durationSec)} · ${item.sizeMB} MB</div>
       </div>
       <div class="history-item-actions">
-        <button class="btn btn-secondary btn-sm" data-action="play" type="button">Play</button>
-        <button class="btn btn-ghost btn-sm" data-action="wav" type="button">WAV ↓</button>
-        <button class="btn btn-ghost btn-sm" data-action="srt" type="button" ${hasSrt ? '' : 'disabled'}>SRT ↓</button>
+        <button class="btn btn-primary btn-sm" data-action="play" type="button">Play</button>
+        <button class="btn btn-outline btn-sm" data-action="wav" type="button">WAV ↓</button>
+        <button class="btn btn-outline btn-sm" data-action="srt" type="button" ${hasSrt ? '' : 'disabled'}>SRT ↓</button>
         <button class="btn-icon-danger" data-action="delete" type="button" title="Delete" aria-label="Delete">×</button>
       </div>
     `;
@@ -863,7 +898,7 @@ function renderHistory() {
       state.currentSampleRate = item.sampleRate || 24000;
       state.currentHistoryId = item.id;
       state.activeChunks = [];
-      els.chunksCard.classList.add('hidden');
+      els.chunksDetails.classList.add('hidden');
 
       els.audioEl.src = item.url;
       els.audioTitle.textContent = item.title;
@@ -871,6 +906,7 @@ function renderHistory() {
       els.totalTime.textContent = formatTime(item.durationSec);
       els.downloadSrtBtn.disabled = !state.currentSrtText;
       els.playerCard.classList.remove('hidden');
+      closeHistoryDrawer();
       requestAnimationFrame(() => drawWaveform(0));
       els.audioEl.play().catch(() => {});
     });
@@ -906,15 +942,19 @@ function renderHistory() {
   }
 }
 
-// ===== Per-Chunk Editor & Re-generate =====
+// ===== Per-Chunk Editor inside Player Accordion =====
 function renderChunksList() {
   if (!state.activeChunks.length) {
-    els.chunksCard.classList.add('hidden');
+    els.chunksDetails.classList.add('hidden');
     return;
   }
 
-  els.chunksCard.classList.remove('hidden');
-  els.chunksCardCount.textContent = String(state.activeChunks.length);
+  els.chunksDetails.classList.remove('hidden');
+  const labelFn = t('chunksAccordionLabel');
+  els.chunksSummaryText.textContent = typeof labelFn === 'function'
+    ? labelFn(state.activeChunks.length)
+    : `Chunks (${state.activeChunks.length})`;
+
   els.chunksList.innerHTML = '';
 
   state.activeChunks.forEach((chunk, idx) => {
@@ -928,7 +968,7 @@ function renderChunksList() {
           <span class="chunk-dur">${formatTime(chunk.durationSec)}</span>
         </div>
         <div class="chunk-actions">
-          <button class="btn btn-secondary btn-sm" data-action="play-chunk" type="button">▶ ${escapeHtml(t('chunkPlay'))}</button>
+          <button class="btn btn-outline btn-sm" data-action="play-chunk" type="button">▶ ${escapeHtml(t('chunkPlay'))}</button>
           <button class="btn btn-primary btn-sm" data-action="regen-chunk" type="button">↻ ${escapeHtml(t('chunkRegen'))}</button>
         </div>
       </div>
@@ -1016,7 +1056,6 @@ async function regenerateSingleChunk(idx, newText, btnEl) {
     chunk.pcm = finalPcm;
     chunk.durationSec = finalPcm.length / (extracted.sampleRate * extracted.numChannels);
 
-    // Immediately re-stitch master WAV + waveform + SRT
     const pcmChunks = state.activeChunks.map((c) => c.pcm);
     const stitched = window.AudioEngine.buildWavBlobFromPcmChunks(
       pcmChunks,
@@ -1050,7 +1089,7 @@ async function regenerateSingleChunk(idx, newText, btnEl) {
   }
 }
 
-// ===== Main Unlimited Speech Generation Flow =====
+// ===== Main Speech Generation Flow =====
 async function runGeneration(resumeFromPending = false) {
   showError('');
   const apiKey = requireApiKey();
@@ -1196,7 +1235,6 @@ async function runGeneration(resumeFromPending = false) {
       }
     }
 
-    // Stitch all PCM chunks + generate SRT
     const pcmChunks = job.completedChunks.map((c) => c.pcm);
     const stitched = window.AudioEngine.buildWavBlobFromPcmChunks(
       pcmChunks,
@@ -1225,16 +1263,12 @@ async function runGeneration(resumeFromPending = false) {
 
     renderChunksList();
     state.pendingJob = null;
-
-    els.progressLabel.textContent =
-      state.lang === 'my'
-        ? `ပြီးဆုံးပါပြီ! (စုစုပေါင်း ${job.batches.length} ပိုင်း ပေါင်းစပ်ပြီး)`
-        : `Complete! Merged ${job.batches.length} chunk(s).`;
+    els.progressPanel.classList.add('hidden');
 
     showToast(
       state.lang === 'my'
-        ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ! WAV / MP3 / SRT Download ဆွဲနိုင်ပါပြီ။'
-        : 'Audio ready! Download WAV, MP3, or SRT subtitles.'
+        ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ!'
+        : 'Audio generated and ready!'
     );
 
     els.playerCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1242,8 +1276,8 @@ async function runGeneration(resumeFromPending = false) {
     if (err.name === 'AbortError') {
       showError(
         state.lang === 'my'
-          ? `အသံထုတ်ခြင်းကို ရပ်တန့်လိုက်ပါပြီ (${job.nextIndex}/${job.batches.length} ပိုင်း ပြီးစီးထားသည်)။`
-          : `Generation stopped (${job.nextIndex}/${job.batches.length} chunks completed).`
+          ? `ရပ်တန့်လိုက်ပါပြီ (${job.nextIndex}/${job.batches.length} ပိုင်း ပြီးစီးထားသည်)။`
+          : `Stopped (${job.nextIndex}/${job.batches.length} chunks completed).`
       );
     } else {
       showError(err.message || String(err));
@@ -1294,13 +1328,13 @@ async function previewSelectedVoice() {
 
   els.previewVoiceBtn.disabled = true;
   const origHtml = els.previewVoiceBtn.innerHTML;
-  els.previewVoiceBtn.textContent = '...';
+  els.previewVoiceBtn.textContent = '…';
 
   try {
     const sampleLine =
       state.lang === 'my'
-        ? `မင်္ဂလာပါ၊ ကျွန်တော်က ${state.selectedVoice} အသံပါ။ ဒီအသံနဲ့ စာသားတွေကို ကြည်လင်ပြတ်သားစွာ ဖတ်ပြပေးနိုင်ပါတယ်။`
-        : `Hello! This is the ${state.selectedVoice} voice. I can read your scripts clearly and naturally.`;
+        ? `မင်္ဂလာပါ၊ ကျွန်တော်က ${state.selectedVoice} အသံပါ။`
+        : `Hello! This is the ${state.selectedVoice} voice.`;
 
     const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
       apiKey,
@@ -1364,9 +1398,8 @@ async function handleDownloadMp3() {
   }
 }
 
-// ===== Event Wiring & Initialization =====
+// ===== Init & Event Wiring =====
 function init() {
-  // Restore saved API key, Studio Polish toggle, draft text
   if (state.apiKey) {
     els.apiKeyInput.value = state.apiKey;
   }
@@ -1393,7 +1426,38 @@ function init() {
     applyLanguage();
   });
 
-  // Mode tabs
+  // Topbar Modals & Drawer
+  els.apiKeyOpenBtn.addEventListener('click', openApiModal);
+  els.apiNoticeConnectBtn.addEventListener('click', openApiModal);
+  els.closeApiModalBtn.addEventListener('click', closeApiModal);
+  els.doneApiModalBtn.addEventListener('click', closeApiModal);
+  els.apiModal.addEventListener('click', (e) => {
+    if (e.target === els.apiModal) closeApiModal();
+  });
+
+  els.openVoiceModalBtn.addEventListener('click', openVoiceModal);
+  els.closeVoiceModalBtn.addEventListener('click', closeVoiceModal);
+  els.voiceModal.addEventListener('click', (e) => {
+    if (e.target === els.voiceModal) closeVoiceModal();
+  });
+
+  els.historyOpenBtn.addEventListener('click', openHistoryDrawer);
+  els.closeHistoryDrawerBtn.addEventListener('click', closeHistoryDrawer);
+  els.historyDrawerBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.historyDrawerBackdrop) closeHistoryDrawer();
+  });
+
+  // Escape closes modals, drawer, and dropdown
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeApiModal();
+      closeVoiceModal();
+      closeHistoryDrawer();
+      closeAiDropdown();
+    }
+  });
+
+  // Mode segmented switcher
   els.modeSingleBtn.addEventListener('click', () => setMode('single'));
   els.modeDialogueBtn.addEventListener('click', () => setMode('dialogue'));
   els.dialogueSampleBtn.addEventListener('click', () => {
@@ -1402,19 +1466,28 @@ function init() {
     updateTextStats();
   });
 
-  // AI Script Tools Toolbar
-  document.querySelectorAll('.ai-tool-btn[data-ai-mode]').forEach((btn) => {
+  // AI Dropdown menu
+  els.aiMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = els.aiMenuDropdown.classList.toggle('hidden');
+    els.aiMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+  document.addEventListener('click', (e) => {
+    if (!els.aiMenuDropdown.contains(e.target) && e.target !== els.aiMenuBtn) {
+      closeAiDropdown();
+    }
+  });
+  document.querySelectorAll('.dropdown-item[data-ai-mode]').forEach((btn) => {
     btn.addEventListener('click', () => runAiScriptTool(btn.dataset.aiMode));
   });
-  els.aiUndoBtn.addEventListener('click', () => {
-    if (state.undoText !== null) {
-      els.textInput.value = state.undoText;
-      state.undoText = null;
-      els.aiUndoBtn.classList.add('hidden');
-      if (state.mode === 'dialogue') refreshSpeakerMapping();
-      updateTextStats();
-      showToast(t('toastUndoDone'));
-    }
+  els.aiUndoMenuBtn.addEventListener('click', performUndo);
+  els.aiUndoInlineBtn.addEventListener('click', performUndo);
+
+  // Advanced settings toggle
+  els.toggleAdvancedBtn.addEventListener('click', () => {
+    const isHidden = els.advancedPanel.classList.toggle('hidden');
+    els.toggleAdvancedBtn.classList.toggle('active-toggle', !isHidden);
+    els.toggleAdvancedBtn.setAttribute('aria-expanded', String(!isHidden));
   });
 
   // Studio Mic Polish toggle
@@ -1423,26 +1496,13 @@ function init() {
     localStorage.setItem('gtts_studio_polish', String(state.studioPolish));
   });
 
-  // API Card collapse/expand
-  const toggleApiCard = () => {
-    const collapsed = els.apiCardBody.classList.toggle('hidden');
-    els.apiCard.classList.toggle('collapsed', collapsed);
-    els.toggleApiCardBtn.classList.toggle('rotated', collapsed);
-  };
-  els.toggleApiCardBtn.addEventListener('click', toggleApiCard);
-  els.apiStatusPill.addEventListener('click', () => {
-    els.apiCardBody.classList.remove('hidden');
-    els.apiCard.classList.remove('collapsed');
-    els.toggleApiCardBtn.classList.remove('rotated');
-    els.apiKeyInput.focus();
-  });
-
-  // Google AI Studio 1-click flow
+  // Google AI Studio 1-click flow + focus Paste highlight
   els.getApiKeyBtn.addEventListener('click', () => {
     state.wentToStudio = true;
   });
   window.addEventListener('focus', () => {
     if (state.wentToStudio && !state.apiKey.trim()) {
+      openApiModal();
       els.pasteKeyBtn.classList.add('btn-pulse');
       els.apiHintMsg.textContent = t('returningHint');
       els.apiHintMsg.classList.remove('hidden');
@@ -1455,11 +1515,9 @@ function init() {
     localStorage.setItem('gtts_api_key', state.apiKey);
     updateApiStatusUI();
   });
-
   els.toggleKeyVisBtn.addEventListener('click', () => {
     els.apiKeyInput.type = els.apiKeyInput.type === 'password' ? 'text' : 'password';
   });
-
   els.pasteKeyBtn.addEventListener('click', async () => {
     try {
       const clip = (await navigator.clipboard.readText()).trim();
@@ -1475,7 +1533,6 @@ function init() {
       els.apiKeyInput.focus();
     }
   });
-
   els.clearKeyBtn.addEventListener('click', () => {
     els.apiKeyInput.value = '';
     state.apiKey = '';
@@ -1489,8 +1546,6 @@ function init() {
     if (state.mode === 'dialogue') refreshSpeakerMapping();
     updateTextStats();
   });
-  els.chunkSizeSelect.addEventListener('change', updateTextStats);
-
   els.txtFileInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1500,7 +1555,6 @@ function init() {
     updateTextStats();
     e.target.value = '';
   });
-
   els.sampleTextBtn.addEventListener('click', () => {
     if (state.mode === 'dialogue') {
       els.textInput.value = SAMPLE_DIALOGUES[state.lang] || SAMPLE_DIALOGUES.my;
@@ -1510,7 +1564,6 @@ function init() {
     }
     updateTextStats();
   });
-
   els.clearTextBtn.addEventListener('click', () => {
     els.textInput.value = '';
     state.pendingJob = null;
@@ -1519,10 +1572,10 @@ function init() {
     updateTextStats();
   });
 
-  // Voice gender filter
-  document.querySelectorAll('.filter-pill').forEach((btn) => {
+  // Voice modal gender filter tabs
+  document.querySelectorAll('.filter-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.filter-tab').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.genderFilter = btn.dataset.gender;
       renderVoices();
@@ -1534,19 +1587,13 @@ function init() {
     els.customStyleWrap.classList.toggle('hidden', els.stylePresetSelect.value !== 'custom');
   });
 
-  // Generation actions
+  // Generation & Preview
   els.generateBtn.addEventListener('click', () => runGeneration(false));
   els.resumeBtn.addEventListener('click', () => runGeneration(true));
   els.cancelBtn.addEventListener('click', () => {
     if (state.abortController) state.abortController.abort();
   });
   els.previewVoiceBtn.addEventListener('click', previewSelectedVoice);
-
-  // Chunks Card collapse/expand
-  els.toggleChunksBtn.addEventListener('click', () => {
-    const collapsed = els.chunksList.classList.toggle('hidden');
-    els.toggleChunksBtn.classList.toggle('rotated', collapsed);
-  });
 
   // Clear All History
   els.clearHistoryBtn.addEventListener('click', async () => {
@@ -1572,7 +1619,6 @@ function init() {
       els.audioEl.pause();
     }
   });
-
   els.audioEl.addEventListener('play', () => {
     els.playIcon.classList.add('hidden');
     els.pauseIcon.classList.remove('hidden');
@@ -1586,7 +1632,6 @@ function init() {
     els.pauseIcon.classList.add('hidden');
     drawWaveform(1);
   });
-
   els.audioEl.addEventListener('timeupdate', () => {
     const dur = els.audioEl.duration || 0;
     const cur = els.audioEl.currentTime || 0;
@@ -1597,7 +1642,6 @@ function init() {
       drawWaveform(ratio);
     }
   });
-
   els.seekSlider.addEventListener('input', () => {
     const dur = els.audioEl.duration || 0;
     if (dur > 0) {
@@ -1606,7 +1650,6 @@ function init() {
       drawWaveform(ratio);
     }
   });
-
   els.waveformCanvas.addEventListener('click', (e) => {
     const dur = els.audioEl.duration || 0;
     if (!dur) return;
@@ -1615,19 +1658,16 @@ function init() {
     els.audioEl.currentTime = ratio * dur;
     drawWaveform(ratio);
   });
-
   els.speedSelect.addEventListener('change', () => {
     els.audioEl.playbackRate = parseFloat(els.speedSelect.value) || 1;
   });
 
-  // Download buttons: WAV, MP3, SRT
+  // Downloads: WAV, MP3, SRT
   els.downloadWavBtn.addEventListener('click', () => {
     if (!state.currentWavBlob) return;
     triggerDownloadBlob(state.currentWavBlob, `${state.currentFilenameBase}.wav`);
   });
-
   els.downloadMp3Btn.addEventListener('click', handleDownloadMp3);
-
   els.downloadSrtBtn.addEventListener('click', () => {
     if (!state.currentSrtText) return;
     const srtBlob = new Blob([state.currentSrtText], { type: 'text/plain;charset=utf-8' });

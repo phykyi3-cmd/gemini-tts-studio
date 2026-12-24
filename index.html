@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gemini TTS Studio — Unlimited Text-to-Speech</title>
+  <title>Gemini TTS — Unlimited Text-to-Speech</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="theme-color" content="#f8f9fb" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,26 +14,32 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Minimal Single-Line Top Bar -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
             <line x1="12" y1="19" x2="12" y2="22"/>
           </svg>
         </div>
-        <div>
-          <h1 class="brand-title">Gemini TTS Studio</h1>
-          <p class="brand-subtitle" data-i18n="subtitle">စာလုံးရေ အကန့်အသတ်မရှိ အသံပြောင်းစက်</p>
-        </div>
+        <h1 class="brand-title">Gemini TTS</h1>
       </div>
 
       <div class="topbar-actions">
-        <button id="apiStatusPill" class="status-pill disconnected" type="button" title="API Key Settings">
+        <button id="apiKeyOpenBtn" class="top-pill disconnected" type="button">
           <span class="status-dot"></span>
-          <span id="apiStatusText" data-i18n="statusDisconnected">API Key မထည့်ရသေးပါ</span>
+          <span id="apiStatusText" data-i18n="apiKeyShort">API Key</span>
+        </button>
+
+        <button id="historyOpenBtn" class="top-pill" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span data-i18n="historyShort">History</span>
+          <span id="historyBadge" class="count-badge hidden">0</span>
         </button>
 
         <div class="lang-toggle" role="group" aria-label="Language">
@@ -43,351 +49,84 @@
       </div>
     </header>
 
-    <!-- API Key Setup Card -->
-    <section id="apiCard" class="card api-card">
-      <div class="api-card-header">
-        <div class="api-card-title-wrap">
-          <span class="step-badge">API</span>
-          <div>
-            <h2 class="card-title" data-i18n="apiTitle">Google AI Studio API Key ချိတ်ဆက်ရန်</h2>
-            <p class="card-desc" data-i18n="apiDesc">သင့် API Key ကို သင့် Browser ထဲမှာပဲ သိမ်းထားပြီး Google API ဆီ တိုက်ရိုက်ချိတ်ဆက်ပေးပါတယ်။</p>
+    <!-- Slim 1-Line API Notice Bar (Only shown when no API key is set) -->
+    <div id="apiNoticeBar" class="api-notice-bar">
+      <div class="api-notice-text">
+        <span class="notice-dot"></span>
+        <span data-i18n="apiNoticeText">API Key မထည့်ရသေးပါ</span>
+      </div>
+      <button id="apiNoticeConnectBtn" class="notice-link-btn" type="button" data-i18n="apiNoticeBtn">API Key ချိတ်ဆက်ရန် →</button>
+    </div>
+
+    <!-- Single Centered Studio Card -->
+    <main class="studio-main">
+      <section class="card studio-card">
+        <!-- Card Top Row: Mode Switcher + Compact Script Tools -->
+        <div class="studio-card-top">
+          <div class="mode-segmented" role="tablist" aria-label="Speech Mode">
+            <button id="modeSingleBtn" class="seg-btn active" role="tab" aria-selected="true" type="button" data-i18n="modeSingle">တစ်ဦးတည်း</button>
+            <button id="modeDialogueBtn" class="seg-btn" role="tab" aria-selected="false" type="button" data-i18n="modeDialogue">စကားပြော</button>
+          </div>
+
+          <div class="editor-quick-actions">
+            <!-- AI Tools Dropdown -->
+            <div class="dropdown-wrap">
+              <button id="aiMenuBtn" class="chip-btn chip-ai" type="button" aria-haspopup="true" aria-expanded="false">
+                <span id="aiMenuBtnText" data-i18n="aiMenuBtn">✨ AI ပြင်ရန် ▾</span>
+              </button>
+              <div id="aiMenuDropdown" class="dropdown-menu hidden" role="menu">
+                <button class="dropdown-item" data-ai-mode="clean" type="button" role="menuitem" data-i18n="aiClean">Clean Script (စာသားရှင်းရန်)</button>
+                <button class="dropdown-item" data-ai-mode="translate-my" type="button" role="menuitem" data-i18n="aiTransMy">→ မြန်မာဘာသာပြန်</button>
+                <button class="dropdown-item" data-ai-mode="translate-en" type="button" role="menuitem" data-i18n="aiTransEn">→ English Translate</button>
+                <button class="dropdown-item" data-ai-mode="dialogue" type="button" role="menuitem" data-i18n="aiDialogue">→ Podcast Dialogue</button>
+                <div id="aiUndoDivider" class="dropdown-divider hidden"></div>
+                <button id="aiUndoMenuBtn" class="dropdown-item dropdown-undo hidden" type="button" role="menuitem" data-i18n="aiUndo">↩ Undo</button>
+              </div>
+            </div>
+
+            <button id="aiUndoInlineBtn" class="chip-btn chip-undo hidden" type="button" data-i18n="aiUndo">↩ Undo</button>
+
+            <label class="chip-btn file-label">
+              <span data-i18n="uploadTxt">ဖိုင် (.txt)</span>
+              <input id="txtFileInput" type="file" accept=".txt,.md,.srt" hidden />
+            </label>
+
+            <button id="sampleTextBtn" class="chip-btn" type="button" data-i18n="sampleBtn">နမူနာ</button>
+            <button id="clearTextBtn" class="chip-btn" type="button" data-i18n="clearBtn">ဖျက်ရန်</button>
           </div>
         </div>
-        <button id="toggleApiCardBtn" class="icon-btn" type="button" aria-label="Collapse API card" title="Collapse">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
-        </button>
-      </div>
 
-      <div id="apiCardBody" class="api-card-body">
-        <!-- 3-Step Quick Guide -->
-        <div class="api-steps">
-          <div class="api-step">
-            <span class="api-step-num">1</span>
-            <span data-i18n="step1">အောက်က ခလုတ်ကိုနှိပ်ပြီး Google AI Studio သို့သွားပါ</span>
-          </div>
-          <div class="api-step">
-            <span class="api-step-num">2</span>
-            <span data-i18n="step2">"Create API key" နှိပ်ပြီး Key ကို Copy ကူးပါ</span>
-          </div>
-          <div class="api-step">
-            <span class="api-step-num">3</span>
-            <span data-i18n="step3">ဒီ App ထဲပြန်လာပြီး Paste ခလုတ်နှိပ်လိုက်ရုံပါပဲ</span>
-          </div>
+        <!-- Dialogue Inline Speaker Mapping Strip (Dialogue Mode Only) -->
+        <div id="dialoguePanel" class="dialogue-strip hidden">
+          <div id="speakerMappingList" class="speaker-chips"></div>
+          <button id="dialogueSampleBtn" class="dialogue-sample-link" type="button" data-i18n="dialogueSampleBtn">Dialogue နမူနာ</button>
         </div>
 
-        <div class="api-controls">
-          <a
-            id="getApiKeyBtn"
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-studio"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-            </svg>
-            <span data-i18n="getApiKeyBtn">Google AI Studio မှ API Key ယူရန်</span>
-          </a>
-
-          <div class="api-input-group">
-            <input
-              id="apiKeyInput"
-              type="password"
-              class="api-input"
-              placeholder="AIzaSy... (API Key ကို ဒီမှာ Paste ချပါ)"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <button id="toggleKeyVisBtn" class="input-action-btn" type="button" title="Show/Hide Key">
-              <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
-            </button>
-            <button id="pasteKeyBtn" class="btn btn-secondary btn-sm" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-              </svg>
-              <span data-i18n="pasteBtn">Paste</span>
-            </button>
-            <button id="clearKeyBtn" class="btn btn-ghost btn-sm" type="button" title="Clear API Key">
-              <span data-i18n="clearBtn">ဖျက်ရန်</span>
-            </button>
-          </div>
+        <!-- Airy Borderless Textarea -->
+        <div class="textarea-area">
+          <textarea
+            id="textInput"
+            class="script-textarea"
+            placeholder="အသံပြောင်းလိုသော စာသားကို ဒီနေရာမှာ ရေးထည့် သို့မဟုတ် Paste ချလိုက်ပါ..."
+          ></textarea>
         </div>
-        <div id="apiHintMsg" class="api-hint hidden"></div>
-      </div>
-    </section>
 
-    <!-- Main 2-Column Studio Workspace -->
-    <main class="studio-grid">
-      <!-- Left Column: Script Editor, Player, Chunks & History -->
-      <div class="main-col">
-        <!-- Text Input Card -->
-        <section class="card editor-card">
-          <!-- Mode Tabs: Single Voice vs Multi-Speaker Dialogue -->
-          <div class="mode-tabs" role="tablist" aria-label="Speech Mode">
-            <button id="modeSingleBtn" class="mode-tab active" role="tab" aria-selected="true" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-              <span data-i18n="modeSingle">Single Voice (တစ်ဦးတည်း)</span>
-            </button>
-            <button id="modeDialogueBtn" class="mode-tab" role="tab" aria-selected="false" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-              <span data-i18n="modeDialogue">Multi-Speaker Dialogue (စကားပြော ၂-၄ ဦး)</span>
-            </button>
-          </div>
+        <!-- Custom Style Inline Input (Only shown if Custom style selected) -->
+        <div id="customStyleWrap" class="inline-subbar hidden">
+          <input
+            id="customStyleInput"
+            type="text"
+            class="clean-input"
+            placeholder="e.g. Warm, expressive Burmese YouTube narrator with lively tone"
+          />
+        </div>
 
-          <div class="editor-header">
-            <div>
-              <h2 class="card-title" data-i18n="scriptTitle">အသံပြောင်းလိုသော စာသားထည့်ပါ</h2>
-              <p class="card-desc" data-i18n="scriptDesc">စာလုံးရေ ဘယ်လောက်များများ အလိုအလျောက် အပိုင်းခွဲပြီး တစ်ဖိုင်တည်း ပြန်ပေါင်းပေးပါမယ်။</p>
-            </div>
-            <div class="editor-tools">
-              <label class="btn btn-secondary btn-sm file-upload-btn">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="17 8 12 3 7 8"/>
-                  <line x1="12" y1="3" x2="12" y2="15"/>
-                </svg>
-                <span data-i18n="uploadTxt">.txt ဖိုင်တင်ရန်</span>
-                <input id="txtFileInput" type="file" accept=".txt,.md,.srt" hidden />
-              </label>
-              <button id="sampleTextBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="sampleBtn">နမူနာစာသား</button>
-              <button id="clearTextBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearBtn">ဖျက်ရန်</button>
-            </div>
-          </div>
-
-          <!-- Dialogue Speaker-to-Voice Mapping Panel (Visible in Dialogue Mode) -->
-          <div id="dialoguePanel" class="dialogue-panel hidden">
-            <div class="dialogue-panel-header">
-              <div>
-                <span class="dialogue-badge" data-i18n="dialogueBadge">စကားပြောသူများ ခွဲခြားသတ်မှတ်ခြင်း</span>
-                <p class="dialogue-hint" data-i18n="dialogueFormatHint">စာကြောင်းတိုင်းကို "Speaker: စာသား" ပုံစံဖြင့် ရေးပါ (ဥပမာ Host: မင်္ဂလာပါ)</p>
-              </div>
-              <button id="dialogueSampleBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="dialogueSampleBtn">Dialogue နမူနာထည့်ရန်</button>
-            </div>
-            <div id="speakerMappingList" class="speaker-mapping-list"></div>
-          </div>
-
-          <!-- AI Script Cleaner & Translator Toolbar -->
-          <div class="ai-toolbar" role="toolbar" aria-label="AI Script Tools">
-            <span class="ai-toolbar-label">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-              </svg>
-              <span data-i18n="aiToolsLabel">AI Tools</span>
-            </span>
-            <button class="ai-tool-btn" data-ai-mode="clean" type="button" data-i18n="aiClean">Clean Script (စာသားရှင်းရန်)</button>
-            <button class="ai-tool-btn" data-ai-mode="translate-my" type="button" data-i18n="aiTransMy">→ မြန်မာဘာသာပြန်</button>
-            <button class="ai-tool-btn" data-ai-mode="translate-en" type="button" data-i18n="aiTransEn">→ English Translate</button>
-            <button class="ai-tool-btn" data-ai-mode="dialogue" type="button" data-i18n="aiDialogue">→ Podcast Dialogue</button>
-            <button id="aiUndoBtn" class="ai-tool-btn ai-undo-btn hidden" type="button" data-i18n="aiUndo">↩ Undo</button>
-            <span id="aiToolStatus" class="ai-tool-status hidden"></span>
-          </div>
-
-          <div class="textarea-wrap">
-            <textarea
-              id="textInput"
-              class="script-textarea"
-              placeholder="ဒီနေရာမှာ မြန်မာစာ သို့မဟုတ် အင်္ဂလိပ်စာ စာလုံးရေ အကန့်အသတ်မရှိ ရေးထည့် သို့မဟုတ် Copy Paste ချလိုက်ပါ..."
-            ></textarea>
-          </div>
-
-          <div class="editor-footer">
-            <div class="stats-bar">
-              <div class="stat-item">
-                <span class="stat-label" data-i18n="charsLabel">စာလုံးရေ</span>
-                <span id="charCount" class="stat-value">0</span>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="stat-item">
-                <span class="stat-label" data-i18n="wordsLabel">စကားလုံး</span>
-                <span id="wordCount" class="stat-value">0</span>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="stat-item">
-                <span class="stat-label" data-i18n="chunksLabel">အပိုင်း (Chunks)</span>
-                <span id="chunkCount" class="stat-value">0</span>
-              </div>
-              <div class="stat-divider"></div>
-              <div class="stat-item">
-                <span class="stat-label" data-i18n="estLabel">ခန့်မှန်းကြာချိန်</span>
-                <span id="estDuration" class="stat-value">0:00</span>
-              </div>
-            </div>
-
-            <div class="generate-actions">
-              <button id="cancelBtn" class="btn btn-danger hidden" type="button">
-                <span data-i18n="cancelBtn">ရပ်တန့်ရန်</span>
-              </button>
-              <button id="resumeBtn" class="btn btn-secondary hidden" type="button">
-                <span data-i18n="resumeBtn">ကျန်အပိုင်း ဆက်ထုတ်ရန်</span>
-              </button>
-              <button id="generateBtn" class="btn btn-primary btn-lg" type="button">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-                </svg>
-                <span id="generateBtnText" data-i18n="generateBtn">အသံဖိုင် ထုတ်မည်</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Progress Panel -->
-          <div id="progressPanel" class="progress-panel hidden">
-            <div class="progress-top">
-              <span id="progressLabel" class="progress-label">ပြင်ဆင်နေပါသည်...</span>
-              <span id="progressPercent" class="progress-percent">0%</span>
-            </div>
-            <div class="progress-track">
-              <div id="progressFill" class="progress-fill" style="width: 0%"></div>
-            </div>
-            <div class="progress-sub">
-              <span id="progressDetail" class="progress-detail"></span>
-              <span id="progressTimer" class="progress-timer">00:00</span>
-            </div>
-          </div>
-
-          <!-- Error Alert -->
-          <div id="errorBanner" class="error-banner hidden" role="alert"></div>
-        </section>
-
-        <!-- Audio Result & Player Card -->
-        <section id="playerCard" class="card player-card hidden">
-          <div class="player-header">
-            <div class="player-meta">
-              <span class="badge-success" data-i18n="readyBadge">အသင့်ဖြစ်ပါပြီ</span>
-              <h3 id="audioTitle" class="player-title">Generated Audio</h3>
-              <span id="audioSpecs" class="player-specs">WAV · 24 kHz</span>
-            </div>
-            <div class="player-download-group">
-              <button id="downloadWavBtn" class="btn btn-success btn-sm" type="button">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                <span data-i18n="downloadWavBtn">WAV (.wav)</span>
-              </button>
-              <button id="downloadMp3Btn" class="btn btn-primary btn-sm" type="button">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-                <span id="downloadMp3Text" data-i18n="downloadMp3Btn">MP3 (.mp3)</span>
-              </button>
-              <button id="downloadSrtBtn" class="btn btn-secondary btn-sm" type="button">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <rect x="2" y="4" width="20" height="16" rx="2"/>
-                  <path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>
-                </svg>
-                <span data-i18n="downloadSrtBtn">Subtitle (.srt)</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="waveform-box">
-            <canvas id="waveformCanvas" height="82"></canvas>
-          </div>
-
-          <div class="player-controls">
-            <button id="playPauseBtn" class="play-btn" type="button" aria-label="Play / Pause">
-              <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="6 4 20 12 6 20 6 4"/>
-              </svg>
-              <svg id="pauseIcon" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="4" width="4" height="16"/>
-                <rect x="14" y="4" width="4" height="16"/>
-              </svg>
-            </button>
-
-            <span id="currentTime" class="time-text">0:00</span>
-            <input id="seekSlider" type="range" class="seek-slider" min="0" max="1000" value="0" />
-            <span id="totalTime" class="time-text">0:00</span>
-
-            <select id="speedSelect" class="speed-select" aria-label="Playback Speed">
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-            </select>
-          </div>
-
-          <audio id="audioEl" class="hidden"></audio>
-        </section>
-
-        <!-- Per-Chunk Editor & Re-generate Card -->
-        <section id="chunksCard" class="card chunks-card hidden">
-          <div class="chunks-header">
-            <div class="chunks-title-wrap">
-              <h3 class="card-title-sm" data-i18n="chunksCardTitle">အပိုင်းအလိုက် ပြင်ဆင်ပြီး ပြန်ထုတ်ရန်</h3>
-              <span id="chunksCardCount" class="pill-muted">0</span>
-            </div>
-            <button id="toggleChunksBtn" class="icon-btn" type="button" aria-label="Toggle Chunks List" title="Expand/Collapse">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
-            </button>
-          </div>
-          <p class="card-desc chunks-desc" data-i18n="chunksCardDesc">မကြိုက်သော အပိုင်းတစ်ခုတည်းကိုသာ စာသားပြင်ပြီး ပြန်ထုတ်နိုင်ပါတယ် (ကျန်အပိုင်းများ ပြန်မလုပ်ရပါ)။</p>
-          <div id="chunksList" class="chunks-list"></div>
-        </section>
-
-        <!-- Offline Persistent History (IndexedDB) -->
-        <section id="historyCard" class="card history-card hidden">
-          <div class="history-header">
-            <div class="history-title-wrap">
-              <h3 class="card-title-sm" data-i18n="historyTitle">ထုတ်ထားပြီးသော အသံဖိုင်များ</h3>
-              <span id="historyCount" class="pill-muted">0</span>
-            </div>
-            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">အားလုံးဖျက်ရန်</button>
-          </div>
-          <div id="historyList" class="history-list"></div>
-        </section>
-      </div>
-
-      <!-- Right Column: Voice & Studio Settings -->
-      <aside class="side-col">
-        <!-- Voice Picker Card -->
-        <section class="card voice-card">
-          <div class="voice-card-header">
-            <div>
-              <h2 class="card-title" data-i18n="voiceTitle">အသံရွေးချယ်ရန်</h2>
-              <p class="card-desc" data-i18n="voiceDesc">ကြိုက်နှစ်သက်ရာ အသံအမျိုးအစားကို ရွေးပါ</p>
-            </div>
-            <button id="previewVoiceBtn" class="btn btn-secondary btn-sm" type="button">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span data-i18n="previewBtn">အသံစမ်းရန်</span>
-            </button>
-          </div>
-
-          <div class="voice-filters">
-            <button class="filter-pill active" data-gender="all" type="button" data-i18n="filterAll">အားလုံး (18)</button>
-            <button class="filter-pill" data-gender="male" type="button" data-i18n="filterMale">အမျိုးသား</button>
-            <button class="filter-pill" data-gender="female" type="button" data-i18n="filterFemale">အမျိုးသမီး</button>
-          </div>
-
-          <div id="voiceGrid" class="voice-grid" role="radiogroup" aria-label="Voice Selection"></div>
-        </section>
-
-        <!-- Style & Model Settings Card -->
-        <section class="card settings-card">
-          <h2 class="card-title" data-i18n="settingsTitle">အသံဟန် နှင့် စနစ်ချိန်ညှိချက်</h2>
-
-          <!-- Studio Mic Polish Toggle -->
-          <div class="toggle-field">
-            <div class="toggle-info">
-              <label class="toggle-label" for="studioPolishToggle" data-i18n="polishLabel">Studio Mic Polish (EQ + Compressor + Loudness)</label>
-              <span class="toggle-desc" data-i18n="polishDesc">အသံကို ပိုမိုကြည်လင်နွေးထွေးပြီး Studio Mic အရည်အသွေးဖြစ်အောင် ညှိပေးမည်</span>
+        <!-- Collapsible Advanced Settings Strip (Hidden by default) -->
+        <div id="advancedPanel" class="advanced-panel hidden">
+          <div class="advanced-row-toggle">
+            <div class="adv-toggle-text">
+              <label for="studioPolishToggle" class="adv-toggle-title" data-i18n="polishLabel">Studio Mic Polish (EQ + Compressor + Loudness)</label>
+              <span class="adv-toggle-desc" data-i18n="polishDesc">အသံကို ပိုမိုကြည်လင်နွေးထွေးအောင် ညှိပေးမည်</span>
             </div>
             <label class="switch" aria-label="Studio Mic Polish">
               <input id="studioPolishToggle" type="checkbox" checked />
@@ -395,59 +134,245 @@
             </label>
           </div>
 
-          <div class="field">
-            <label class="field-label" for="stylePresetSelect" data-i18n="styleLabel">ပြောဟန် (Speaking Style)</label>
-            <select id="stylePresetSelect" class="select-input">
-              <option value="natural" data-i18n="styleNatural">သဘာဝအတိုင်း ကြည်လင်ပြတ်သားစွာ (Natural)</option>
-              <option value="storyteller" data-i18n="styleStory">YouTube ပုံပြောဟန် (Charismatic Storyteller)</option>
-              <option value="news" data-i18n="styleNews">သတင်းကြေညာဟန် (News Anchor)</option>
-              <option value="comedy" data-i18n="styleComedy">ဟာသသွက်သွက် (Energetic Comedy)</option>
-              <option value="calm" data-i18n="styleCalm">အေးအေးဆေးဆေး နူးညံ့စွာ (Calm & Warm)</option>
-              <option value="dramatic" data-i18n="styleDramatic">ရင်ခုန်စိတ်လှုပ်ရှားဖွယ် (Dramatic Cinema)</option>
-              <option value="custom" data-i18n="styleCustom">ကိုယ်တိုင်ရေးသတ်မှတ်မည် (Custom)</option>
-            </select>
-          </div>
-
-          <div id="customStyleWrap" class="field hidden">
-            <label class="field-label" for="customStyleInput" data-i18n="customStyleLabel">ကိုယ်ပိုင် Style ညွှန်ကြားချက်</label>
-            <input
-              id="customStyleInput"
-              type="text"
-              class="text-input"
-              placeholder="e.g. Warm, expressive Burmese YouTube narrator with lively tone"
-            />
-          </div>
-
-          <div class="field">
-            <label class="field-label" for="modelSelect" data-i18n="modelLabel">Gemini TTS Model</label>
-            <select id="modelSelect" class="select-input">
-              <option value="auto" selected>Auto-Alternate (Flash + Flash Lite — Free Quota x2)</option>
-              <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts (Best Quality)</option>
-              <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts (Fastest)</option>
-            </select>
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label class="field-label" for="chunkSizeSelect" data-i18n="chunkSizeLabel">တစ်ပိုင်း စာလုံးရေ</label>
-              <select id="chunkSizeSelect" class="select-input">
-                <option value="800">800 chars (Short)</option>
-                <option value="1400" selected>1,400 chars (Balanced)</option>
-                <option value="2200">2,200 chars (Long)</option>
+          <div class="advanced-grid">
+            <div class="adv-field">
+              <label class="adv-label" for="modelSelect" data-i18n="modelLabel">Model</label>
+              <select id="modelSelect" class="clean-select">
+                <option value="auto" selected>Auto (Flash + Lite — x2 Quota)</option>
+                <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+                <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
               </select>
             </div>
-            <div class="field">
-              <label class="field-label" for="pauseMsSelect" data-i18n="pauseLabel">အပိုင်းကြား ခဏရပ်</label>
-              <select id="pauseMsSelect" class="select-input">
+            <div class="adv-field">
+              <label class="adv-label" for="chunkSizeSelect" data-i18n="chunkSizeLabel">တစ်ပိုင်း စာလုံးရေ</label>
+              <select id="chunkSizeSelect" class="clean-select">
+                <option value="800">800 chars</option>
+                <option value="1400" selected>1,400 chars</option>
+                <option value="2200">2,200 chars</option>
+              </select>
+            </div>
+            <div class="adv-field">
+              <label class="adv-label" for="pauseMsSelect" data-i18n="pauseLabel">အပိုင်းကြား ရပ်ချိန်</label>
+              <select id="pauseMsSelect" class="clean-select">
                 <option value="0">0 ms</option>
                 <option value="180" selected>180 ms</option>
                 <option value="350">350 ms</option>
               </select>
             </div>
           </div>
-        </section>
-      </aside>
+        </div>
+
+        <!-- Single Clean Bottom Action Bar -->
+        <div class="studio-action-bar">
+          <div class="action-bar-left">
+            <!-- Voice Picker Trigger + Quick Preview -->
+            <div class="voice-picker-combo">
+              <button id="openVoiceModalBtn" class="control-pill voice-trigger" type="button">
+                <span class="voice-mic" aria-hidden="true">🎙</span>
+                <span id="selectedVoiceLabel">Puck · ကျား</span>
+                <span class="caret" aria-hidden="true">▾</span>
+              </button>
+              <button id="previewVoiceBtn" class="control-icon-btn" type="button" title="Test Voice" aria-label="Test Voice">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </button>
+            </div>
+
+            <!-- Compact Style Dropdown -->
+            <select id="stylePresetSelect" class="control-pill style-select" aria-label="Speaking Style">
+              <option value="natural" data-i18n="styleNatural">သဘာဝ</option>
+              <option value="storyteller" data-i18n="styleStory">ပုံပြော</option>
+              <option value="news" data-i18n="styleNews">သတင်း</option>
+              <option value="comedy" data-i18n="styleComedy">ဟာသ</option>
+              <option value="calm" data-i18n="styleCalm">အေးဆေး</option>
+              <option value="dramatic" data-i18n="styleDramatic">ရုပ်ရှင်</option>
+              <option value="custom" data-i18n="styleCustom">Custom</option>
+            </select>
+
+            <!-- Advanced Settings Toggle -->
+            <button id="toggleAdvancedBtn" class="control-pill" type="button" aria-expanded="false">
+              <span aria-hidden="true">⚙️</span>
+              <span data-i18n="settingsShort">ချိန်ညှိချက်</span>
+            </button>
+          </div>
+
+          <div class="action-bar-right">
+            <span id="charCountText" class="char-counter">0 စာလုံး</span>
+            <button id="cancelBtn" class="btn btn-danger hidden" type="button" data-i18n="cancelBtn">ရပ်ရန်</button>
+            <button id="resumeBtn" class="btn btn-secondary hidden" type="button" data-i18n="resumeBtn">ဆက်ထုတ်ရန်</button>
+            <button id="generateBtn" class="btn btn-primary" type="button">
+              <span id="generateBtnText" data-i18n="generateBtn">အသံဖိုင် ထုတ်မည်</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Panel (Only shown while generating) -->
+        <div id="progressPanel" class="progress-panel hidden">
+          <div class="progress-top">
+            <span id="progressLabel" class="progress-label">ပြင်ဆင်နေပါသည်...</span>
+            <span id="progressPercent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-sub">
+            <span id="progressDetail" class="progress-detail"></span>
+            <span id="progressTimer" class="progress-timer">00:00</span>
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+      </section>
+
+      <!-- Clean Result Player Card (Only appears after generating) -->
+      <section id="playerCard" class="card player-card hidden">
+        <div class="player-top">
+          <div class="player-meta">
+            <span class="ready-dot"></span>
+            <div class="player-meta-text">
+              <h2 id="audioTitle" class="player-title">Generated Audio</h2>
+              <span id="audioSpecs" class="player-specs">WAV · 24 kHz</span>
+            </div>
+          </div>
+          <div class="player-downloads">
+            <button id="downloadWavBtn" class="btn btn-outline btn-sm" type="button">WAV</button>
+            <button id="downloadMp3Btn" class="btn btn-primary btn-sm" type="button">
+              <span id="downloadMp3Text">MP3</span>
+            </button>
+            <button id="downloadSrtBtn" class="btn btn-outline btn-sm" type="button">SRT</button>
+          </div>
+        </div>
+
+        <div class="player-transport">
+          <button id="playPauseBtn" class="play-circle-btn" type="button" aria-label="Play / Pause">
+            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="7 4 20 12 7 20 7 4"/>
+            </svg>
+            <svg id="pauseIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16"/>
+              <rect x="14" y="4" width="4" height="16"/>
+            </svg>
+          </button>
+
+          <div class="waveform-col">
+            <canvas id="waveformCanvas" height="54"></canvas>
+            <div class="seek-row">
+              <span id="currentTime" class="time-text">0:00</span>
+              <input id="seekSlider" type="range" class="seek-slider" min="0" max="1000" value="0" />
+              <span id="totalTime" class="time-text">0:00</span>
+              <select id="speedSelect" class="speed-select" aria-label="Playback Speed">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <audio id="audioEl" class="hidden"></audio>
+
+        <!-- Per-Chunk Editor inside collapsed <details> accordion -->
+        <details id="chunksDetails" class="chunks-accordion hidden">
+          <summary class="chunks-summary">
+            <span id="chunksSummaryText">အပိုင်းအလိုက် ပြင်ရန် / ပြန်ထုတ်ရန် (0 ပိုင်း)</span>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div id="chunksList" class="chunks-list"></div>
+        </details>
+      </section>
     </main>
+  </div>
+
+  <!-- ===== API Key Modal ===== -->
+  <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="apiModalTitle" class="modal-title" data-i18n="apiTitle">Google AI Studio API Key</h2>
+        <button id="closeApiModalBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" data-i18n="apiDesc">သင့် API Key ကို သင့် Browser ထဲမှာပဲ သိမ်းထားပြီး Google API ဆီ တိုက်ရိုက်ချိတ်ဆက်ပေးပါတယ်။</p>
+
+        <a
+          id="getApiKeyBtn"
+          href="https://aistudio.google.com/apikey"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-blue btn-full"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          </svg>
+          <span data-i18n="getApiKeyBtn">Google AI Studio မှ API Key ယူရန်</span>
+        </a>
+
+        <div class="api-input-row">
+          <input
+            id="apiKeyInput"
+            type="password"
+            class="api-key-input"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="toggleKeyVisBtn" class="input-icon-btn" type="button" title="Show/Hide Key" aria-label="Show/Hide Key">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+          <button id="pasteKeyBtn" class="btn btn-outline btn-sm" type="button" data-i18n="pasteBtn">Paste</button>
+          <button id="clearKeyBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearBtn">ဖျက်</button>
+        </div>
+
+        <div id="apiHintMsg" class="api-hint hidden"></div>
+
+        <ol class="simple-steps">
+          <li data-i18n="step1">အပေါ်က ခလုတ်ကိုနှိပ်ပြီး Google AI Studio သို့သွားပါ</li>
+          <li data-i18n="step2">"Create API key" နှိပ်ပြီး Key ကို Copy ကူးပါ</li>
+          <li data-i18n="step3">ဒီနေရာပြန်လာပြီး Paste ခလုတ်နှိပ်လိုက်ရုံပါပဲ</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button id="doneApiModalBtn" class="btn btn-primary" type="button" data-i18n="doneBtn">ပြီးပါပြီ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Voice Picker Modal ===== -->
+  <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="voiceModalTitle" class="modal-title" data-i18n="voiceTitle">အသံရွေးချယ်ရန်</h2>
+        <button id="closeVoiceModalBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="voice-filter-tabs">
+          <button class="filter-tab active" data-gender="all" type="button" data-i18n="filterAll">အားလုံး (18)</button>
+          <button class="filter-tab" data-gender="male" type="button" data-i18n="filterMale">အမျိုးသား</button>
+          <button class="filter-tab" data-gender="female" type="button" data-i18n="filterFemale">အမျိုးသမီး</button>
+        </div>
+        <div id="voiceGrid" class="voice-grid" role="radiogroup" aria-label="Voice Selection"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Offline History Slide-Over Drawer ===== -->
+  <div id="historyDrawerBackdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyDrawerTitle">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <div class="drawer-title-wrap">
+          <h2 id="historyDrawerTitle" class="modal-title" data-i18n="historyTitle">ထုတ်ထားပြီးသော အသံဖိုင်များ</h2>
+          <span id="historyCount" class="count-badge">0</span>
+        </div>
+        <div class="drawer-header-actions">
+          <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">အားလုံးဖျက်</button>
+          <button id="closeHistoryDrawerBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="historyList" class="drawer-body history-list"></div>
+    </aside>
   </div>
 
   <!-- Toast Notification -->
