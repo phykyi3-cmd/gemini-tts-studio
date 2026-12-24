@@ -730,7 +730,7 @@ function drawWaveform(progressRatio = 0) {
     const y = (h - barH) / 2;
     const isPlayed = i / barCount <= progressRatio;
 
-    ctx.fillStyle = isPlayed ? '#111827' : '#d1d5db';
+    ctx.fillStyle = isPlayed ? '#818cf8' : 'rgba(148, 163, 184, 0.28)';
     ctx.beginPath();
     if (ctx.roundRect) {
       ctx.roundRect(x, y, barW, barH, 2);
