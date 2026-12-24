@@ -122,10 +122,30 @@
 
     <!-- Main 2-Column Studio Workspace -->
     <main class="studio-grid">
-      <!-- Left Column: Script Editor & Output -->
+      <!-- Left Column: Script Editor, Player, Chunks & History -->
       <div class="main-col">
         <!-- Text Input Card -->
         <section class="card editor-card">
+          <!-- Mode Tabs: Single Voice vs Multi-Speaker Dialogue -->
+          <div class="mode-tabs" role="tablist" aria-label="Speech Mode">
+            <button id="modeSingleBtn" class="mode-tab active" role="tab" aria-selected="true" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span data-i18n="modeSingle">Single Voice (တစ်ဦးတည်း)</span>
+            </button>
+            <button id="modeDialogueBtn" class="mode-tab" role="tab" aria-selected="false" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span data-i18n="modeDialogue">Multi-Speaker Dialogue (စကားပြော ၂-၄ ဦး)</span>
+            </button>
+          </div>
+
           <div class="editor-header">
             <div>
               <h2 class="card-title" data-i18n="scriptTitle">အသံပြောင်းလိုသော စာသားထည့်ပါ</h2>
@@ -144,6 +164,34 @@
               <button id="sampleTextBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="sampleBtn">နမူနာစာသား</button>
               <button id="clearTextBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearBtn">ဖျက်ရန်</button>
             </div>
+          </div>
+
+          <!-- Dialogue Speaker-to-Voice Mapping Panel (Visible in Dialogue Mode) -->
+          <div id="dialoguePanel" class="dialogue-panel hidden">
+            <div class="dialogue-panel-header">
+              <div>
+                <span class="dialogue-badge" data-i18n="dialogueBadge">စကားပြောသူများ ခွဲခြားသတ်မှတ်ခြင်း</span>
+                <p class="dialogue-hint" data-i18n="dialogueFormatHint">စာကြောင်းတိုင်းကို "Speaker: စာသား" ပုံစံဖြင့် ရေးပါ (ဥပမာ Host: မင်္ဂလာပါ)</p>
+              </div>
+              <button id="dialogueSampleBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="dialogueSampleBtn">Dialogue နမူနာထည့်ရန်</button>
+            </div>
+            <div id="speakerMappingList" class="speaker-mapping-list"></div>
+          </div>
+
+          <!-- AI Script Cleaner & Translator Toolbar -->
+          <div class="ai-toolbar" role="toolbar" aria-label="AI Script Tools">
+            <span class="ai-toolbar-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+              </svg>
+              <span data-i18n="aiToolsLabel">AI Tools</span>
+            </span>
+            <button class="ai-tool-btn" data-ai-mode="clean" type="button" data-i18n="aiClean">Clean Script (စာသားရှင်းရန်)</button>
+            <button class="ai-tool-btn" data-ai-mode="translate-my" type="button" data-i18n="aiTransMy">→ မြန်မာဘာသာပြန်</button>
+            <button class="ai-tool-btn" data-ai-mode="translate-en" type="button" data-i18n="aiTransEn">→ English Translate</button>
+            <button class="ai-tool-btn" data-ai-mode="dialogue" type="button" data-i18n="aiDialogue">→ Podcast Dialogue</button>
+            <button id="aiUndoBtn" class="ai-tool-btn ai-undo-btn hidden" type="button" data-i18n="aiUndo">↩ Undo</button>
+            <span id="aiToolStatus" class="ai-tool-status hidden"></span>
           </div>
 
           <div class="textarea-wrap">
@@ -223,13 +271,28 @@
               <span id="audioSpecs" class="player-specs">WAV · 24 kHz</span>
             </div>
             <div class="player-download-group">
-              <button id="downloadWavBtn" class="btn btn-success" type="button">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <button id="downloadWavBtn" class="btn btn-success btn-sm" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                   <polyline points="7 10 12 15 17 10"/>
                   <line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
-                <span data-i18n="downloadBtn">အသံဖိုင် Download ဆွဲရန် (.wav)</span>
+                <span data-i18n="downloadWavBtn">WAV (.wav)</span>
+              </button>
+              <button id="downloadMp3Btn" class="btn btn-primary btn-sm" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span id="downloadMp3Text" data-i18n="downloadMp3Btn">MP3 (.mp3)</span>
+              </button>
+              <button id="downloadSrtBtn" class="btn btn-secondary btn-sm" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="2" y="4" width="20" height="16" rx="2"/>
+                  <path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>
+                </svg>
+                <span data-i18n="downloadSrtBtn">Subtitle (.srt)</span>
               </button>
             </div>
           </div>
@@ -264,11 +327,29 @@
           <audio id="audioEl" class="hidden"></audio>
         </section>
 
-        <!-- Session History -->
+        <!-- Per-Chunk Editor & Re-generate Card -->
+        <section id="chunksCard" class="card chunks-card hidden">
+          <div class="chunks-header">
+            <div class="chunks-title-wrap">
+              <h3 class="card-title-sm" data-i18n="chunksCardTitle">အပိုင်းအလိုက် ပြင်ဆင်ပြီး ပြန်ထုတ်ရန်</h3>
+              <span id="chunksCardCount" class="pill-muted">0</span>
+            </div>
+            <button id="toggleChunksBtn" class="icon-btn" type="button" aria-label="Toggle Chunks List" title="Expand/Collapse">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+          </div>
+          <p class="card-desc chunks-desc" data-i18n="chunksCardDesc">မကြိုက်သော အပိုင်းတစ်ခုတည်းကိုသာ စာသားပြင်ပြီး ပြန်ထုတ်နိုင်ပါတယ် (ကျန်အပိုင်းများ ပြန်မလုပ်ရပါ)။</p>
+          <div id="chunksList" class="chunks-list"></div>
+        </section>
+
+        <!-- Offline Persistent History (IndexedDB) -->
         <section id="historyCard" class="card history-card hidden">
           <div class="history-header">
-            <h3 class="card-title-sm" data-i18n="historyTitle">ထုတ်ထားပြီးသော အသံဖိုင်များ</h3>
-            <span id="historyCount" class="pill-muted">0</span>
+            <div class="history-title-wrap">
+              <h3 class="card-title-sm" data-i18n="historyTitle">ထုတ်ထားပြီးသော အသံဖိုင်များ</h3>
+              <span id="historyCount" class="pill-muted">0</span>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">အားလုံးဖျက်ရန်</button>
           </div>
           <div id="historyList" class="history-list"></div>
         </section>
@@ -301,6 +382,18 @@
         <!-- Style & Model Settings Card -->
         <section class="card settings-card">
           <h2 class="card-title" data-i18n="settingsTitle">အသံဟန် နှင့် စနစ်ချိန်ညှိချက်</h2>
+
+          <!-- Studio Mic Polish Toggle -->
+          <div class="toggle-field">
+            <div class="toggle-info">
+              <label class="toggle-label" for="studioPolishToggle" data-i18n="polishLabel">Studio Mic Polish (EQ + Compressor + Loudness)</label>
+              <span class="toggle-desc" data-i18n="polishDesc">အသံကို ပိုမိုကြည်လင်နွေးထွေးပြီး Studio Mic အရည်အသွေးဖြစ်အောင် ညှိပေးမည်</span>
+            </div>
+            <label class="switch" aria-label="Studio Mic Polish">
+              <input id="studioPolishToggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
 
           <div class="field">
             <label class="field-label" for="stylePresetSelect" data-i18n="styleLabel">ပြောဟန် (Speaking Style)</label>
@@ -360,6 +453,10 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <script src="audio-engine.js"></script>
+  <script src="storage-db.js"></script>
+  <script src="ai-features.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

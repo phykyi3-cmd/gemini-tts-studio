@@ -1,10 +1,11 @@
 /**
- * Gemini TTS Studio — Unlimited Text-to-Speech Client
- * Uses Gemini 3.8 TTS (v1beta/interactions) directly from the browser.
- * Handles unlimited text via smart sentence/paragraph chunking + lossless WAV PCM stitching.
+ * Gemini TTS Studio — Main UI Integrator
+ * Connects UI with window.AudioEngine, window.HistoryDB, and window.AIFeatures.
+ * Supports: Single Voice & Multi-Speaker Dialogue (2-4 speakers), MP3 + SRT export,
+ * Per-Chunk Editor & Re-generate, Studio Mic Polish, AI Script Tools, and IndexedDB Offline History.
  */
 
-// ===== Voice Catalog (Gemini Prebuilt Voices) =====
+// ===== Voice Catalog (18 Gemini Prebuilt Voices) =====
 const VOICES = [
   { id: 'Puck',       gender: 'male',   my: 'သွက်လက်တက်ကြွ · ပုံပြောသံ',     en: 'Upbeat, energetic storyteller' },
   { id: 'Charon',     gender: 'male',   my: 'တည်ငြိမ်နက်ရှိုင်း · ဗဟုသုတ',    en: 'Deep, calm, informative' },
@@ -25,6 +26,8 @@ const VOICES = [
   { id: 'Erinome',    gender: 'female', my: 'သတင်းကြေညာသံ · ပြတ်သား',       en: 'Clear, broadcast anchor' },
   { id: 'Sulafat',    gender: 'female', my: 'ပုံပြောသံ · နွေးထွေးစွဲဆောင်',    en: 'Warm, engaging narrator' },
 ];
+
+const DEFAULT_DIALOGUE_VOICES = ['Puck', 'Kore', 'Charon', 'Aoede', 'Fenrir', 'Zephyr', 'Orus', 'Sulafat'];
 
 const STYLE_PROMPTS = {
   natural: 'Speak naturally, clearly, and expressively at a comfortable conversational pace.',
@@ -49,10 +52,23 @@ const I18N = {
     getApiKeyBtn: 'Google AI Studio မှ API Key ယူရန်',
     pasteBtn: 'Paste',
     clearBtn: 'ဖျက်ရန်',
+    modeSingle: 'Single Voice (တစ်ဦးတည်း)',
+    modeDialogue: 'Multi-Speaker Dialogue (စကားပြော ၂-၄ ဦး)',
     scriptTitle: 'အသံပြောင်းလိုသော စာသားထည့်ပါ',
     scriptDesc: 'စာလုံးရေ ဘယ်လောက်များများ အလိုအလျောက် အပိုင်းခွဲပြီး တစ်ဖိုင်တည်း ပြန်ပေါင်းပေးပါမယ်။',
     uploadTxt: '.txt ဖိုင်တင်ရန်',
     sampleBtn: 'နမူနာစာသား',
+    dialogueBadge: 'စကားပြောသူများ အသံသတ်မှတ်ခြင်း',
+    dialogueFormatHint: 'စာကြောင်းတိုင်းကို "Speaker: စာသား" ပုံစံဖြင့် ရေးပါ (ဥပမာ Host: မင်္ဂလာပါ)',
+    dialogueSampleBtn: 'Dialogue နမူနာထည့်ရန်',
+    dialogueEmpty: 'စာသားထဲတွင် "Host: ..." သို့မဟုတ် "မောင်မောင်: ..." ပုံစံဖြင့် စကားပြောသူအမည် ထည့်ရေးပါ။',
+    aiToolsLabel: 'AI Tools',
+    aiClean: 'Clean Script (စာသားရှင်းရန်)',
+    aiTransMy: '→ မြန်မာဘာသာပြန်',
+    aiTransEn: '→ English Translate',
+    aiDialogue: '→ Podcast Dialogue',
+    aiUndo: '↩ Undo',
+    aiWorking: 'AI ပြုပြင်နေပါသည်...',
     charsLabel: 'စာလုံးရေ',
     wordsLabel: 'စကားလုံး',
     chunksLabel: 'အပိုင်း (Chunks)',
@@ -62,8 +78,17 @@ const I18N = {
     generateBtn: 'အသံဖိုင် ထုတ်မည်',
     generatingBtn: 'အသံထုတ်နေပါသည်...',
     readyBadge: 'အသင့်ဖြစ်ပါပြီ',
-    downloadBtn: 'အသံဖိုင် Download ဆွဲရန် (.wav)',
+    downloadWavBtn: 'WAV (.wav)',
+    downloadMp3Btn: 'MP3 (.mp3)',
+    downloadSrtBtn: 'Subtitle (.srt)',
+    encodingMp3: 'MP3 ပြောင်းနေ...',
+    chunksCardTitle: 'အပိုင်းအလိုက် ပြင်ဆင်ပြီး ပြန်ထုတ်ရန်',
+    chunksCardDesc: 'မကြိုက်သော အပိုင်းတစ်ခုတည်းကိုသာ စာသားပြင်ပြီး ပြန်ထုတ်နိုင်ပါတယ် (ကျန်အပိုင်းများ ပြန်မလုပ်ရပါ)။',
+    chunkPlay: 'နားထောင်',
+    chunkRegen: 'ပြန်ထုတ်',
+    chunkRegening: 'ထုတ်နေ...',
     historyTitle: 'ထုတ်ထားပြီးသော အသံဖိုင်များ',
+    clearHistoryBtn: 'အားလုံးဖျက်ရန်',
     voiceTitle: 'အသံရွေးချယ်ရန်',
     voiceDesc: 'ကြိုက်နှစ်သက်ရာ အသံအမျိုးအစားကို ရွေးပါ',
     previewBtn: 'အသံစမ်းရန်',
@@ -71,6 +96,8 @@ const I18N = {
     filterMale: 'အမျိုးသား',
     filterFemale: 'အမျိုးသမီး',
     settingsTitle: 'အသံဟန် နှင့် စနစ်ချိန်ညှိချက်',
+    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
+    polishDesc: 'အသံကို ပိုမိုကြည်လင်နွေးထွေးပြီး Studio Mic အရည်အသွေးဖြစ်အောင် ညှိပေးမည်',
     styleLabel: 'ပြောဟန် (Speaking Style)',
     styleNatural: 'သဘာဝအတိုင်း ကြည်လင်ပြတ်သားစွာ (Natural)',
     styleStory: 'YouTube ပုံပြောဟန် (Charismatic Storyteller)',
@@ -86,6 +113,11 @@ const I18N = {
     toastKeySaved: 'API Key သိမ်းဆည်းပြီးပါပြီ!',
     toastKeyCleared: 'API Key ဖျက်လိုက်ပါပြီ',
     toastPasteFail: 'Clipboard မှ Paste မလုပ်နိုင်ပါ — Ctrl+V / Cmd+V ဖြင့် ထည့်ပေးပါ',
+    toastAiDone: 'AI ဖြင့် စာသားပြုပြင်ပြီးပါပြီ! (Undo ဖြင့် ပြန်ယူနိုင်သည်)',
+    toastUndoDone: 'မူလစာသားသို့ ပြန်ပြောင်းပြီးပါပြီ',
+    toastMp3Ready: 'MP3 ဖိုင် Download ဆွဲပြီးပါပြီ!',
+    toastSrtReady: 'Subtitle (.srt) Download ဆွဲပြီးပါပြီ!',
+    toastChunkUpdated: 'အပိုင်း ပြန်ထုတ်ပြီး မူလအသံဖိုင်ထဲ ပြန်ပေါင်းပြီးပါပြီ!',
     errNoKey: 'ကျေးဇူးပြု၍ အပေါ်တွင် Google AI Studio API Key အရင်ထည့်ပေးပါ။',
     errNoText: 'အသံပြောင်းလိုသော စာသား အရင်ထည့်ပေးပါ။',
     returningHint: 'Google AI Studio မှ Key ကို Copy ကူးပြီးပြီဆိုရင် Paste ခလုတ်ကို နှိပ်လိုက်ပါ!',
@@ -102,10 +134,23 @@ const I18N = {
     getApiKeyBtn: 'Get API Key from Google AI Studio',
     pasteBtn: 'Paste',
     clearBtn: 'Clear',
+    modeSingle: 'Single Voice',
+    modeDialogue: 'Multi-Speaker Dialogue (2–4)',
     scriptTitle: 'Enter Text to Convert to Speech',
     scriptDesc: 'Paste any length of text — it automatically splits into smart chunks and merges into one seamless audio file.',
     uploadTxt: 'Upload .txt',
     sampleBtn: 'Sample Text',
+    dialogueBadge: 'Detected Speakers & Voices',
+    dialogueFormatHint: 'Format lines as "Speaker: dialogue text" (e.g. Host: Welcome to the show!)',
+    dialogueSampleBtn: 'Load Dialogue Sample',
+    dialogueEmpty: 'Write lines starting with "Host: ..." or "Guest: ..." to assign voices.',
+    aiToolsLabel: 'AI Tools',
+    aiClean: 'Clean Script',
+    aiTransMy: '→ Burmese',
+    aiTransEn: '→ English',
+    aiDialogue: '→ Podcast Dialogue',
+    aiUndo: '↩ Undo',
+    aiWorking: 'AI transforming...',
     charsLabel: 'Characters',
     wordsLabel: 'Words',
     chunksLabel: 'Chunks',
@@ -115,8 +160,17 @@ const I18N = {
     generateBtn: 'Generate Speech',
     generatingBtn: 'Generating...',
     readyBadge: 'Ready',
-    downloadBtn: 'Download Audio (.wav)',
-    historyTitle: 'Generated Audio History',
+    downloadWavBtn: 'WAV (.wav)',
+    downloadMp3Btn: 'MP3 (.mp3)',
+    downloadSrtBtn: 'Subtitle (.srt)',
+    encodingMp3: 'Encoding MP3...',
+    chunksCardTitle: 'Per-Chunk Editor & Re-generate',
+    chunksCardDesc: 'Edit and re-synthesize a single chunk without re-running the entire script.',
+    chunkPlay: 'Play',
+    chunkRegen: 'Re-generate',
+    chunkRegening: 'Working...',
+    historyTitle: 'Saved Audio History (Offline)',
+    clearHistoryBtn: 'Clear All',
     voiceTitle: 'Choose Voice',
     voiceDesc: 'Select your preferred speaker voice',
     previewBtn: 'Test Voice',
@@ -124,6 +178,8 @@ const I18N = {
     filterMale: 'Male',
     filterFemale: 'Female',
     settingsTitle: 'Style & Engine Settings',
+    polishLabel: 'Studio Mic Polish (EQ + Compressor + Loudness)',
+    polishDesc: 'Enhances clarity, warmth, and broadcast loudness on every chunk',
     styleLabel: 'Speaking Style',
     styleNatural: 'Natural & Clear',
     styleStory: 'YouTube Storyteller',
@@ -139,6 +195,11 @@ const I18N = {
     toastKeySaved: 'API Key saved!',
     toastKeyCleared: 'API Key cleared',
     toastPasteFail: 'Clipboard access blocked — press Ctrl+V / Cmd+V in the box',
+    toastAiDone: 'Script updated with AI! Click Undo to revert.',
+    toastUndoDone: 'Previous script restored',
+    toastMp3Ready: 'MP3 download started!',
+    toastSrtReady: 'Subtitle (.srt) downloaded!',
+    toastChunkUpdated: 'Chunk re-generated and master audio re-stitched!',
     errNoKey: 'Please enter your Google AI Studio API Key above first.',
     errNoText: 'Please enter some text to convert to speech.',
     returningHint: 'Welcome back! Click the highlighted Paste button to insert your copied API Key.',
@@ -151,7 +212,18 @@ const SAMPLE_TEXTS = {
 ဒီ Application မှာ စာလုံးရေ ဘယ်လောက်ပဲ ထည့်ထည့် အလိုအလျောက် အပိုင်းလေးတွေ ခွဲပြီး ကြည်လင်ပြတ်သားတဲ့ အသံဖိုင် တစ်ဖိုင်တည်းအဖြစ် ပြန်ပေါင်းထုတ်ပေးနိုင်ပါတယ်။ ကြိုက်နှစ်သက်ရာ အသံအမျိုးအစားကို ရွေးချယ်ပြီး ချက်ချင်း Download ဆွဲလို့ရပါပြီ။`,
   en: `Welcome to Gemini TTS Studio!
 
-You can paste a single sentence or an entire ten-thousand-word script. The app automatically splits your text at natural sentence boundaries, synthesizes every part with Gemini 3.8 TTS, and stitches everything into one seamless downloadable WAV file.`,
+You can paste a single sentence or an entire ten-thousand-word script. The app automatically splits your text at natural sentence boundaries, synthesizes every part with Gemini 3.8 TTS, and stitches everything into one seamless downloadable WAV or MP3 file.`,
+};
+
+const SAMPLE_DIALOGUES = {
+  my: `Host: မင်္ဂလာပါ! ဒီနေ့ Podcast အစီအစဉ်ကနေ ကြိုဆိုပါတယ်။
+Guest: မင်္ဂလာပါဗျာ၊ ဒီနေ့ ဘယ်အကြောင်းအရာကို ဆွေးနွေးကြမှာလဲ။
+Host: AI အသံနည်းပညာတွေ ဘယ်လောက်တောင် တိုးတက်လာပြီလဲဆိုတာ ပြောပြပေးချင်ပါတယ်။
+Guest: တကယ်ကို အံ့ဩစရာပါပဲ! အခုဆိုရင် စကားပြောခန်းတွေကိုပါ သဘာဝကျကျ အသံထုတ်နိုင်နေပြီနော်။`,
+  en: `Host: Welcome back to Tech Pulse! Today we have a very special topic.
+Guest: Thanks for having me! I hear we are testing live multi-speaker AI voices.
+Host: That's right. Each speaker gets their own distinct studio-polished voice automatically.
+Guest: And it even exports MP3 and synced SRT subtitles in one click. That's awesome!`,
 };
 
 // ===== App State =====
@@ -160,15 +232,33 @@ const state = {
   apiKey: localStorage.getItem('gtts_api_key') || '',
   selectedVoice: localStorage.getItem('gtts_voice') || 'Puck',
   genderFilter: 'all',
+  mode: localStorage.getItem('gtts_mode') || 'single', // 'single' | 'dialogue'
+  studioPolish: localStorage.getItem('gtts_studio_polish') !== 'false',
+  speakerVoiceMap: {},
+  detectedSpeakers: [],
+  undoText: null,
+  isAiTransforming: false,
   isGenerating: false,
   abortController: null,
   wentToStudio: false,
+
+  // Active player output
   currentWavBlob: null,
   currentWavUrl: null,
-  currentFilename: 'gemini-tts.wav',
+  currentSrtText: '',
+  currentFilenameBase: 'gemini-tts',
   currentWaveformPeaks: [],
+  currentSampleRate: 24000,
+  currentNumChannels: 1,
+  currentPauseMs: 180,
+  currentHistoryId: null,
+
+  // Active generated chunks for Per-Chunk Editor & MP3 encoding
+  activeChunks: [], // [{ index, text, turns, pcm, durationSec, model, mode, voice, voiceMap, style }]
+  chunkPreviewAudio: null,
+
+  // Restored + live IndexedDB history
   history: [],
-  // Resume state if a long job stops partway
   pendingJob: null,
 };
 
@@ -190,6 +280,15 @@ const els = {
 
   langMy: $('langMy'),
   langEn: $('langEn'),
+
+  modeSingleBtn: $('modeSingleBtn'),
+  modeDialogueBtn: $('modeDialogueBtn'),
+  dialoguePanel: $('dialoguePanel'),
+  dialogueSampleBtn: $('dialogueSampleBtn'),
+  speakerMappingList: $('speakerMappingList'),
+
+  aiUndoBtn: $('aiUndoBtn'),
+  aiToolStatus: $('aiToolStatus'),
 
   textInput: $('textInput'),
   txtFileInput: $('txtFileInput'),
@@ -216,6 +315,9 @@ const els = {
   audioTitle: $('audioTitle'),
   audioSpecs: $('audioSpecs'),
   downloadWavBtn: $('downloadWavBtn'),
+  downloadMp3Btn: $('downloadMp3Btn'),
+  downloadMp3Text: $('downloadMp3Text'),
+  downloadSrtBtn: $('downloadSrtBtn'),
   waveformCanvas: $('waveformCanvas'),
   playPauseBtn: $('playPauseBtn'),
   playIcon: $('playIcon'),
@@ -226,12 +328,19 @@ const els = {
   speedSelect: $('speedSelect'),
   audioEl: $('audioEl'),
 
+  chunksCard: $('chunksCard'),
+  chunksCardCount: $('chunksCardCount'),
+  toggleChunksBtn: $('toggleChunksBtn'),
+  chunksList: $('chunksList'),
+
   historyCard: $('historyCard'),
   historyCount: $('historyCount'),
+  clearHistoryBtn: $('clearHistoryBtn'),
   historyList: $('historyList'),
 
   voiceGrid: $('voiceGrid'),
   previewVoiceBtn: $('previewVoiceBtn'),
+  studioPolishToggle: $('studioPolishToggle'),
   stylePresetSelect: $('stylePresetSelect'),
   customStyleWrap: $('customStyleWrap'),
   customStyleInput: $('customStyleInput'),
@@ -252,7 +361,7 @@ function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3000);
+  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3200);
 }
 
 function showError(msg) {
@@ -284,321 +393,184 @@ function sleep(ms, signal) {
   });
 }
 
-// ===== Smart Unlimited Text Chunker =====
-/**
- * Splits arbitrarily long text (English, Burmese, CJK, etc.) into clean chunks
- * under maxChars, respecting paragraphs, sentence endings (။ . ! ? 。), and spaces.
- */
-function splitTextIntoChunks(rawText, maxChars = 1400) {
-  const text = rawText.replace(/\r\n/g, '\n').trim();
-  if (!text) return [];
-  if (text.length <= maxChars) return [text];
-
-  const paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-  const chunks = [];
-  let current = '';
-
-  const flush = () => {
-    if (current.trim()) {
-      chunks.push(current.trim());
-      current = '';
-    }
-  };
-
-  for (const para of paragraphs) {
-    if (para.length <= maxChars) {
-      if (current && current.length + 2 + para.length > maxChars) {
-        flush();
-      }
-      current = current ? `${current}\n\n${para}` : para;
-      continue;
-    }
-
-    // Paragraph is longer than maxChars -> split into sentences (Burmese ။, Latin .!?, CJK 。！？, or single newlines)
-    flush();
-    const sentences = para.match(/[^။.!?。！？\n]+[။.!?。！？\n]*/g) || [para];
-
-    for (const sent of sentences) {
-      const s = sent.trim();
-      if (!s) continue;
-
-      if (s.length <= maxChars) {
-        if (current && current.length + 1 + s.length > maxChars) {
-          flush();
-        }
-        current = current ? `${current} ${s}` : s;
-      } else {
-        // Extremely long single sentence without punctuation -> split on commas/၊ or spaces or hard limit
-        flush();
-        let remaining = s;
-        while (remaining.length > maxChars) {
-          let cut = -1;
-          const slice = remaining.slice(0, maxChars);
-          // Prefer Burmese comma ၊, Latin comma, or space near the end
-          for (const delim of ['၊', ', ', ' ', '‌']) {
-            const idx = slice.lastIndexOf(delim);
-            if (idx > maxChars * 0.45) {
-              cut = idx + delim.length;
-              break;
-            }
-          }
-          if (cut === -1) cut = maxChars;
-          chunks.push(remaining.slice(0, cut).trim());
-          remaining = remaining.slice(cut).trim();
-        }
-        if (remaining) current = remaining;
-      }
-    }
-    flush();
-  }
-
-  flush();
-  return chunks;
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
 }
 
-// ===== PCM & WAV Audio Decoding + Lossless Stitching =====
-function base64ToUint8Array(b64) {
-  const binStr = atob(b64);
-  const len = binStr.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binStr.charCodeAt(i);
-  }
-  return bytes;
+function triggerDownloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-/**
- * Extracts raw 16-bit PCM Int16Array + sampleRate + channels from either WAV or raw L16 PCM bytes.
- */
-async function extractPcmFromBytes(bytes, mimeType = '') {
-  // Check RIFF/WAVE header
-  if (
-    bytes.length > 44 &&
-    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
-    bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45
-  ) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    let offset = 12;
-    let sampleRate = 24000;
-    let numChannels = 1;
-    let bitsPerSample = 16;
-
-    while (offset + 8 <= bytes.length) {
-      const chunkId = String.fromCharCode(
-        bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]
-      );
-      const chunkSize = view.getUint32(offset + 4, true);
-
-      if (chunkId === 'fmt ') {
-        numChannels = view.getUint16(offset + 10, true);
-        sampleRate = view.getUint32(offset + 12, true);
-        bitsPerSample = view.getUint16(offset + 22, true);
-      } else if (chunkId === 'data') {
-        const dataStart = offset + 8;
-        const dataEnd = Math.min(dataStart + chunkSize, bytes.length);
-        const pcmBytes = bytes.slice(dataStart, dataEnd);
-        if (bitsPerSample === 16) {
-          return {
-            pcm: new Int16Array(pcmBytes.buffer, pcmBytes.byteOffset, Math.floor(pcmBytes.byteLength / 2)),
-            sampleRate,
-            numChannels,
-          };
-        }
-      }
-      offset += 8 + chunkSize + (chunkSize % 2);
-    }
+function requireApiKey() {
+  const apiKey = state.apiKey.trim();
+  if (!apiKey) {
+    showError(t('errNoKey'));
+    els.apiCard.classList.remove('collapsed');
+    els.apiCardBody.classList.remove('hidden');
+    els.apiKeyInput.focus();
+    return null;
   }
+  return apiKey;
+}
 
-  // Raw PCM (e.g. audio/L16;codec=pcm;rate=24000 or audio/pcm)
-  const lowerMime = (mimeType || '').toLowerCase();
-  if (lowerMime.includes('pcm') || lowerMime.includes('l16') || !lowerMime) {
-    const rateMatch = lowerMime.match(/rate=(\d+)/);
-    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-    const evenLen = bytes.byteLength - (bytes.byteLength % 2);
-    const copy = bytes.slice(0, evenLen);
-    return {
-      pcm: new Int16Array(copy.buffer, copy.byteOffset, evenLen / 2),
-      sampleRate,
-      numChannels: 1,
-    };
+function getSelectedStylePrompt() {
+  const preset = els.stylePresetSelect.value;
+  if (preset === 'custom') {
+    return els.customStyleInput.value.trim() || STYLE_PROMPTS.natural;
   }
+  return STYLE_PROMPTS[preset] || STYLE_PROMPTS.natural;
+}
 
-  // Fallback for compressed audio (MP3/OGG/etc.) via Web Audio API
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  try {
-    const decoded = await audioCtx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-    const channelData = decoded.getChannelData(0);
-    const pcm = new Int16Array(channelData.length);
-    for (let i = 0; i < channelData.length; i++) {
-      const s = Math.max(-1, Math.min(1, channelData[i]));
-      pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-    }
-    return { pcm, sampleRate: decoded.sampleRate, numChannels: 1 };
-  } finally {
-    await audioCtx.close();
+// ===== Mode & Speaker-to-Voice Mapping =====
+function setMode(mode) {
+  state.mode = mode === 'dialogue' ? 'dialogue' : 'single';
+  localStorage.setItem('gtts_mode', state.mode);
+
+  const isDialogue = state.mode === 'dialogue';
+  els.modeSingleBtn.classList.toggle('active', !isDialogue);
+  els.modeSingleBtn.setAttribute('aria-selected', String(!isDialogue));
+  els.modeDialogueBtn.classList.toggle('active', isDialogue);
+  els.modeDialogueBtn.setAttribute('aria-selected', String(isDialogue));
+  els.dialoguePanel.classList.toggle('hidden', !isDialogue);
+
+  updateTextPlaceholder();
+  if (isDialogue) {
+    refreshSpeakerMapping();
+  }
+  updateTextStats();
+}
+
+function updateTextPlaceholder() {
+  if (state.mode === 'dialogue') {
+    els.textInput.placeholder =
+      state.lang === 'my'
+        ? 'Host: မင်္ဂလာပါ! ဒီနေ့ ဘာအကြောင်းပြောကြမလဲ?\nGuest: AI အသံနည်းပညာအကြောင်း ဆွေးနွေးကြမယ်ဗျာ...'
+        : 'Host: Welcome to the show!\nGuest: Glad to be here! Let us talk about AI voices...';
+  } else {
+    els.textInput.placeholder =
+      state.lang === 'my'
+        ? 'ဒီနေရာမှာ မြန်မာစာ သို့မဟုတ် အင်္ဂလိပ်စာ စာလုံးရေ အကန့်အသတ်မရှိ ရေးထည့် သို့မဟုတ် Copy Paste ချလိုက်ပါ...'
+        : 'Type or paste unlimited text here (Burmese, English, or any language)...';
   }
 }
 
-/**
- * Encodes an array of Int16Array PCM chunks into a single valid WAV Blob with optional silence gaps.
- */
-function buildWavBlobFromPcmChunks(pcmChunks, sampleRate = 24000, numChannels = 1, pauseMs = 180) {
-  const pauseSamples = Math.floor((sampleRate * pauseMs) / 1000) * numChannels;
-  let totalSamples = 0;
-  for (let i = 0; i < pcmChunks.length; i++) {
-    totalSamples += pcmChunks[i].length;
-    if (i < pcmChunks.length - 1 && pauseSamples > 0) {
-      totalSamples += pauseSamples;
+function refreshSpeakerMapping() {
+  if (!window.AIFeatures) return;
+  const text = els.textInput.value;
+  const parsed = window.AIFeatures.parseDialogueTurns(text);
+  state.detectedSpeakers = parsed.speakers || [];
+
+  // Assign default distinct voices to newly detected speakers
+  state.detectedSpeakers.forEach((spk, idx) => {
+    if (!state.speakerVoiceMap[spk]) {
+      state.speakerVoiceMap[spk] = DEFAULT_DIALOGUE_VOICES[idx % DEFAULT_DIALOGUE_VOICES.length];
     }
-  }
+  });
 
-  const dataByteLength = totalSamples * 2;
-  const buffer = new ArrayBuffer(44 + dataByteLength);
-  const view = new DataView(buffer);
-
-  const writeStr = (off, str) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-  };
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataByteLength, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true); // PCM fmt chunk size
-  view.setUint16(20, 1, true);  // AudioFormat = PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * 2, true); // ByteRate
-  view.setUint16(32, numChannels * 2, true); // BlockAlign
-  view.setUint16(34, 16, true); // BitsPerSample
-  writeStr(36, 'data');
-  view.setUint32(40, dataByteLength, true);
-
-  const outPcm = new Int16Array(buffer, 44, totalSamples);
-  let cursor = 0;
-  for (let i = 0; i < pcmChunks.length; i++) {
-    outPcm.set(pcmChunks[i], cursor);
-    cursor += pcmChunks[i].length;
-    if (i < pcmChunks.length - 1 && pauseSamples > 0) {
-      cursor += pauseSamples; // Already zero-filled (silence)
-    }
-  }
-
-  // Compute waveform peaks for visualization (140 bars)
-  const barCount = 140;
-  const step = Math.max(1, Math.floor(totalSamples / barCount));
-  const peaks = [];
-  for (let b = 0; b < barCount; b++) {
-    const start = b * step;
-    const end = Math.min(start + step, totalSamples);
-    let maxVal = 0;
-    for (let i = start; i < end; i += Math.max(1, Math.floor((end - start) / 64))) {
-      const v = Math.abs(outPcm[i]) / 32768;
-      if (v > maxVal) maxVal = v;
-    }
-    peaks.push(Math.max(0.06, Math.min(1, maxVal)));
-  }
-
-  const durationSec = totalSamples / (sampleRate * numChannels);
-  return {
-    blob: new Blob([buffer], { type: 'audio/wav' }),
-    durationSec,
-    sampleRate,
-    numChannels,
-    peaks,
-  };
+  renderSpeakerMapping();
 }
 
-// ===== Gemini 3.8 TTS API Call =====
-async function callGeminiTts({ apiKey, text, voice, style, model, signal }) {
-  const payload = {
-    model,
-    input: [
-      {
-        type: 'user_input',
-        content: [
-          {
-            type: 'text',
-            text,
-            annotations: [
-              {
-                type: 'speech_metadata',
-                style: style || STYLE_PROMPTS.natural,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    response_format: { type: 'audio' },
-    generation_config: {
-      speech_config: [{ voice }],
-    },
-  };
+function renderSpeakerMapping() {
+  els.speakerMappingList.innerHTML = '';
+  if (!state.detectedSpeakers.length) {
+    const empty = document.createElement('div');
+    empty.className = 'speaker-empty';
+    empty.textContent = t('dialogueEmpty');
+    els.speakerMappingList.appendChild(empty);
+    return;
+  }
 
-  let lastErr = null;
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify(payload),
-      signal,
+  for (const spk of state.detectedSpeakers) {
+    const row = document.createElement('div');
+    row.className = 'speaker-row';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'speaker-name';
+    nameSpan.title = spk;
+    nameSpan.textContent = spk;
+
+    const select = document.createElement('select');
+    select.className = 'speaker-voice-select';
+    select.setAttribute('aria-label', `Voice for ${spk}`);
+
+    for (const v of VOICES) {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = `${v.id} (${v.gender === 'male' ? (state.lang === 'my' ? 'ကျား' : 'M') : (state.lang === 'my' ? 'မ' : 'F')})`;
+      if (state.speakerVoiceMap[spk] === v.id) opt.selected = true;
+      select.appendChild(opt);
+    }
+
+    select.addEventListener('change', () => {
+      state.speakerVoiceMap[spk] = select.value;
     });
 
-    if (resp.ok) {
-      const body = await resp.json();
-      // Parse steps -> content first, fallback to outputs
-      for (const st of body.steps || []) {
-        for (const c of st.content || []) {
-          if (c && c.type === 'audio' && c.data) {
-            return {
-              bytes: base64ToUint8Array(c.data),
-              mimeType: c.mime_type || 'audio/wav',
-            };
-          }
-        }
-      }
-      for (const out of body.outputs || []) {
-        if (out && out.type === 'audio' && out.data) {
-          return {
-            bytes: base64ToUint8Array(out.data),
-            mimeType: out.mime_type || 'audio/wav',
-          };
-        }
-      }
-      throw new Error('API returned HTTP 200 but no audio data was found.');
-    }
+    row.appendChild(nameSpan);
+    row.appendChild(select);
+    els.speakerMappingList.appendChild(row);
+  }
+}
 
-    const errText = await resp.text().catch(() => '');
-    let parsedMsg = errText;
-    try {
-      const j = JSON.parse(errText);
-      parsedMsg = j?.error?.message || errText;
-    } catch (_) {}
+// ===== AI Script Cleaner & Translator Toolbar =====
+async function runAiScriptTool(mode) {
+  showError('');
+  const apiKey = requireApiKey();
+  if (!apiKey) return;
 
-    // Retry transient rate-limit / server errors
-    if ([429, 500, 503, 504].includes(resp.status) && attempt < 4) {
-      lastErr = new Error(`HTTP ${resp.status}: ${parsedMsg}`);
-      const backoffMs = resp.status === 429 ? 3500 * attempt : 2000 * attempt;
-      await sleep(backoffMs, signal);
-      continue;
-    }
-
-    if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
-      throw new Error(
-        state.lang === 'my'
-          ? `API Key မမှန်ကန်ပါ သို့မဟုတ် ခွင့်ပြုချက်မရှိပါ (HTTP ${resp.status}): ${parsedMsg}`
-          : `Invalid or unauthorized API Key (HTTP ${resp.status}): ${parsedMsg}`
-      );
-    }
-
-    throw new Error(`HTTP ${resp.status}: ${parsedMsg}`);
+  const text = els.textInput.value.trim();
+  if (!text) {
+    showError(t('errNoText'));
+    els.textInput.focus();
+    return;
+  }
+  if (!window.AIFeatures || typeof window.AIFeatures.transformScript !== 'function') {
+    showError('AI Features module not loaded.');
+    return;
   }
 
-  throw lastErr || new Error('TTS request failed after retries.');
+  state.isAiTransforming = true;
+  const toolBtns = document.querySelectorAll('.ai-tool-btn[data-ai-mode]');
+  toolBtns.forEach((b) => { b.disabled = true; });
+  els.aiToolStatus.textContent = t('aiWorking');
+  els.aiToolStatus.classList.remove('hidden');
+
+  try {
+    const prevText = els.textInput.value;
+    const transformed = await window.AIFeatures.transformScript({
+      apiKey,
+      text,
+      mode,
+    });
+
+    if (transformed && transformed.trim()) {
+      state.undoText = prevText;
+      els.textInput.value = transformed.trim();
+      els.aiUndoBtn.classList.remove('hidden');
+
+      if (mode === 'dialogue' && state.mode !== 'dialogue') {
+        setMode('dialogue');
+      } else {
+        if (state.mode === 'dialogue') refreshSpeakerMapping();
+        updateTextStats();
+      }
+      showToast(t('toastAiDone'));
+    }
+  } catch (err) {
+    showError(err.message || String(err));
+  } finally {
+    state.isAiTransforming = false;
+    toolBtns.forEach((b) => { b.disabled = false; });
+    els.aiToolStatus.classList.add('hidden');
+  }
 }
 
 // ===== UI Rendering =====
@@ -617,13 +589,12 @@ function applyLanguage() {
       ? 'AIzaSy... (API Key ကို ဒီမှာ Paste ချပါ)'
       : 'AIzaSy... (Paste your Google AI Studio API Key)';
 
-  els.textInput.placeholder =
-    state.lang === 'my'
-      ? 'ဒီနေရာမှာ မြန်မာစာ သို့မဟုတ် အင်္ဂလိပ်စာ စာလုံးရေ အကန့်အသတ်မရှိ ရေးထည့် သို့မဟုတ် Copy Paste ချလိုက်ပါ...'
-      : 'Type or paste unlimited text here (Burmese, English, or any language)...';
-
+  updateTextPlaceholder();
   updateApiStatusUI();
   renderVoices();
+  if (state.mode === 'dialogue') renderSpeakerMapping();
+  if (state.activeChunks.length) renderChunksList();
+  if (state.history.length) renderHistory();
 }
 
 function updateApiStatusUI() {
@@ -680,23 +651,24 @@ function updateTextStats() {
   const chars = text.length;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
-  const chunks = splitTextIntoChunks(text, maxChunk);
 
-  // Rough speaking estimate: ~13 chars/sec across Burmese & English
+  let chunkTotal = 0;
+  if (text.trim() && window.AIFeatures) {
+    if (state.mode === 'dialogue') {
+      const parsed = window.AIFeatures.parseDialogueTurns(text);
+      const batches = window.AIFeatures.groupDialogueIntoBatches(parsed.turns, maxChunk);
+      chunkTotal = batches.length;
+    } else {
+      chunkTotal = window.AIFeatures.splitTextIntoChunks(text, maxChunk).length;
+    }
+  }
+
   const estSec = Math.round(chars / 13);
 
   els.charCount.textContent = chars.toLocaleString();
   els.wordCount.textContent = words.toLocaleString();
-  els.chunkCount.textContent = chunks.length.toLocaleString();
+  els.chunkCount.textContent = chunkTotal.toLocaleString();
   els.estDuration.textContent = formatTime(estSec);
-}
-
-function getSelectedStylePrompt() {
-  const preset = els.stylePresetSelect.value;
-  if (preset === 'custom') {
-    return els.customStyleInput.value.trim() || STYLE_PROMPTS.natural;
-  }
-  return STYLE_PROMPTS[preset] || STYLE_PROMPTS.natural;
 }
 
 // ===== Waveform Visualization =====
@@ -717,7 +689,7 @@ function drawWaveform(progressRatio = 0) {
   ctx.clearRect(0, 0, w, h);
 
   const peaks = state.currentWaveformPeaks;
-  if (!peaks.length) return;
+  if (!peaks || !peaks.length) return;
 
   const barCount = peaks.length;
   const gap = 2;
@@ -731,57 +703,122 @@ function drawWaveform(progressRatio = 0) {
 
     ctx.fillStyle = isPlayed ? '#6366f1' : 'rgba(154, 164, 184, 0.32)';
     ctx.beginPath();
-    ctx.roundRect(x, y, barW, barH, 2);
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, barW, barH, 2);
+    } else {
+      ctx.rect(x, y, barW, barH);
+    }
     ctx.fill();
   }
 }
 
-// ===== Load Audio Into Player + History =====
-function loadAudioOutput({ blob, durationSec, sampleRate, peaks, voice, title, addToHistory = true }) {
-  if (state.currentWavUrl) {
-    // Keep URLs in history alive; only revoke if not in history
-  }
+// ===== Player & IndexedDB History =====
+async function loadAudioOutput({
+  blob,
+  durationSec,
+  sampleRate,
+  numChannels = 1,
+  peaks,
+  voice,
+  mode = 'single',
+  title,
+  srtText = '',
+  snippet = '',
+  pauseMs = 180,
+  persistToHistory = true,
+  existingHistoryId = null,
+}) {
   const url = URL.createObjectURL(blob);
   const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const filename = `gemini-tts-${voice.toLowerCase()}-${ts}.wav`;
+  const safeVoice = String(voice || 'studio').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  const filenameBase = `gemini-tts-${safeVoice}-${ts}`;
 
   state.currentWavBlob = blob;
   state.currentWavUrl = url;
-  state.currentFilename = filename;
-  state.currentWaveformPeaks = peaks;
+  state.currentSrtText = srtText || '';
+  state.currentFilenameBase = filenameBase;
+  state.currentWaveformPeaks = peaks || [];
+  state.currentSampleRate = sampleRate || 24000;
+  state.currentNumChannels = numChannels || 1;
+  state.currentPauseMs = pauseMs;
 
   els.audioEl.src = url;
   els.audioEl.playbackRate = parseFloat(els.speedSelect.value) || 1;
   els.audioTitle.textContent = title || `${voice} · Speech Audio`;
   const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
-  els.audioSpecs.textContent = `WAV · ${(sampleRate / 1000).toFixed(0)} kHz · ${formatTime(durationSec)} · ${sizeMB} MB`;
+  els.audioSpecs.textContent = `WAV · ${(state.currentSampleRate / 1000).toFixed(0)} kHz · ${formatTime(durationSec)} · ${sizeMB} MB`;
   els.totalTime.textContent = formatTime(durationSec);
   els.currentTime.textContent = '0:00';
   els.seekSlider.value = 0;
 
+  els.downloadSrtBtn.disabled = !state.currentSrtText;
   els.playerCard.classList.remove('hidden');
   els.playIcon.classList.remove('hidden');
   els.pauseIcon.classList.add('hidden');
 
   requestAnimationFrame(() => drawWaveform(0));
 
-  if (addToHistory) {
-    state.history.unshift({
-      id: Date.now(),
+  if (persistToHistory) {
+    const id = existingHistoryId || `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    state.currentHistoryId = id;
+
+    const record = {
+      id,
+      createdAt: Date.now(),
       title: title || `${voice} (${formatTime(durationSec)})`,
       voice,
+      mode,
       durationSec,
       sizeMB,
-      url,
-      filename,
-      peaks,
-      sampleRate,
-    });
-    if (state.history.length > 12) {
+      sampleRate: state.currentSampleRate,
+      peaks: state.currentWaveformPeaks,
+      wavBlob: blob,
+      srtText: state.currentSrtText,
+      snippet,
+    };
+
+    try {
+      if (window.HistoryDB && typeof window.HistoryDB.saveItem === 'function') {
+        await window.HistoryDB.saveItem(record);
+      }
+    } catch (e) {
+      console.warn('HistoryDB saveItem failed:', e);
+    }
+
+    // Update in-memory list
+    const existingIdx = state.history.findIndex((h) => h.id === id);
+    const uiEntry = { ...record, url, filenameBase };
+    if (existingIdx >= 0) {
+      if (state.history[existingIdx].url && state.history[existingIdx].url !== url) {
+        URL.revokeObjectURL(state.history[existingIdx].url);
+      }
+      state.history[existingIdx] = uiEntry;
+    } else {
+      state.history.unshift(uiEntry);
+    }
+    if (state.history.length > 20) {
       const removed = state.history.pop();
-      URL.revokeObjectURL(removed.url);
+      if (removed && removed.url) URL.revokeObjectURL(removed.url);
     }
     renderHistory();
+  }
+}
+
+async function loadHistoryFromDB() {
+  if (!window.HistoryDB || typeof window.HistoryDB.listItems !== 'function') return;
+  try {
+    const items = await window.HistoryDB.listItems(20);
+    state.history = (items || []).map((item) => {
+      const safeVoice = String(item.voice || 'studio').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+      return {
+        ...item,
+        url: item.wavBlob ? URL.createObjectURL(item.wavBlob) : '',
+        filenameBase: `gemini-tts-${safeVoice}-${item.id}`,
+      };
+    });
+    renderHistory();
+  } catch (e) {
+    console.warn('HistoryDB listItems failed:', e);
   }
 }
 
@@ -797,46 +834,227 @@ function renderHistory() {
   for (const item of state.history) {
     const row = document.createElement('div');
     row.className = 'history-item';
+
+    const modeBadge = item.mode === 'dialogue' ? 'Dialogue · ' : '';
+    const hasSrt = Boolean(item.srtText && item.srtText.trim());
+
     row.innerHTML = `
       <div class="history-item-info">
         <div class="history-item-title">${escapeHtml(item.title)}</div>
-        <div class="history-item-meta">${item.voice} · ${formatTime(item.durationSec)} · ${item.sizeMB} MB</div>
+        <div class="history-item-meta">${escapeHtml(modeBadge)}${escapeHtml(item.voice)} · ${formatTime(item.durationSec)} · ${item.sizeMB} MB</div>
       </div>
       <div class="history-item-actions">
         <button class="btn btn-secondary btn-sm" data-action="play" type="button">Play</button>
-        <a class="btn btn-ghost btn-sm" href="${item.url}" download="${item.filename}">WAV ↓</a>
+        <button class="btn btn-ghost btn-sm" data-action="wav" type="button">WAV ↓</button>
+        <button class="btn btn-ghost btn-sm" data-action="srt" type="button" ${hasSrt ? '' : 'disabled'}>SRT ↓</button>
+        <button class="btn-icon-danger" data-action="delete" type="button" title="Delete" aria-label="Delete">×</button>
       </div>
     `;
+
     row.querySelector('[data-action="play"]').addEventListener('click', () => {
+      if (!item.url && item.wavBlob) {
+        item.url = URL.createObjectURL(item.wavBlob);
+      }
+      state.currentWavBlob = item.wavBlob || null;
       state.currentWavUrl = item.url;
-      state.currentFilename = item.filename;
-      state.currentWaveformPeaks = item.peaks;
+      state.currentSrtText = item.srtText || '';
+      state.currentFilenameBase = item.filenameBase || 'gemini-tts';
+      state.currentWaveformPeaks = item.peaks || [];
+      state.currentSampleRate = item.sampleRate || 24000;
+      state.currentHistoryId = item.id;
+      state.activeChunks = [];
+      els.chunksCard.classList.add('hidden');
+
       els.audioEl.src = item.url;
       els.audioTitle.textContent = item.title;
-      els.audioSpecs.textContent = `WAV · ${(item.sampleRate / 1000).toFixed(0)} kHz · ${formatTime(item.durationSec)} · ${item.sizeMB} MB`;
+      els.audioSpecs.textContent = `WAV · ${(state.currentSampleRate / 1000).toFixed(0)} kHz · ${formatTime(item.durationSec)} · ${item.sizeMB} MB`;
+      els.totalTime.textContent = formatTime(item.durationSec);
+      els.downloadSrtBtn.disabled = !state.currentSrtText;
       els.playerCard.classList.remove('hidden');
-      drawWaveform(0);
+      requestAnimationFrame(() => drawWaveform(0));
       els.audioEl.play().catch(() => {});
     });
+
+    row.querySelector('[data-action="wav"]').addEventListener('click', () => {
+      if (item.wavBlob) {
+        triggerDownloadBlob(item.wavBlob, `${item.filenameBase || 'gemini-tts'}.wav`);
+      }
+    });
+
+    row.querySelector('[data-action="srt"]').addEventListener('click', () => {
+      if (item.srtText) {
+        const srtBlob = new Blob([item.srtText], { type: 'text/plain;charset=utf-8' });
+        triggerDownloadBlob(srtBlob, `${item.filenameBase || 'gemini-tts'}.srt`);
+        showToast(t('toastSrtReady'));
+      }
+    });
+
+    row.querySelector('[data-action="delete"]').addEventListener('click', async () => {
+      try {
+        if (window.HistoryDB && typeof window.HistoryDB.deleteItem === 'function') {
+          await window.HistoryDB.deleteItem(item.id);
+        }
+      } catch (e) {
+        console.warn('HistoryDB deleteItem failed:', e);
+      }
+      if (item.url) URL.revokeObjectURL(item.url);
+      state.history = state.history.filter((h) => h.id !== item.id);
+      renderHistory();
+    });
+
     els.historyList.appendChild(row);
   }
 }
 
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ===== Per-Chunk Editor & Re-generate =====
+function renderChunksList() {
+  if (!state.activeChunks.length) {
+    els.chunksCard.classList.add('hidden');
+    return;
+  }
+
+  els.chunksCard.classList.remove('hidden');
+  els.chunksCardCount.textContent = String(state.activeChunks.length);
+  els.chunksList.innerHTML = '';
+
+  state.activeChunks.forEach((chunk, idx) => {
+    const row = document.createElement('div');
+    row.className = 'chunk-row';
+
+    row.innerHTML = `
+      <div class="chunk-row-top">
+        <div class="chunk-meta">
+          <span class="chunk-badge">#${idx + 1}</span>
+          <span class="chunk-dur">${formatTime(chunk.durationSec)}</span>
+        </div>
+        <div class="chunk-actions">
+          <button class="btn btn-secondary btn-sm" data-action="play-chunk" type="button">▶ ${escapeHtml(t('chunkPlay'))}</button>
+          <button class="btn btn-primary btn-sm" data-action="regen-chunk" type="button">↻ ${escapeHtml(t('chunkRegen'))}</button>
+        </div>
+      </div>
+      <textarea class="chunk-textarea" spellcheck="false"></textarea>
+    `;
+
+    const ta = row.querySelector('.chunk-textarea');
+    ta.value = chunk.text;
+
+    const playBtn = row.querySelector('[data-action="play-chunk"]');
+    const regenBtn = row.querySelector('[data-action="regen-chunk"]');
+
+    playBtn.addEventListener('click', () => {
+      if (!chunk.pcm) return;
+      if (state.chunkPreviewAudio) {
+        state.chunkPreviewAudio.pause();
+        state.chunkPreviewAudio = null;
+      }
+      const singleWav = window.AudioEngine.buildWavBlobFromPcmChunks(
+        [chunk.pcm],
+        state.currentSampleRate,
+        state.currentNumChannels,
+        0
+      );
+      const url = URL.createObjectURL(singleWav.blob);
+      const audio = new Audio(url);
+      state.chunkPreviewAudio = audio;
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.play().catch(() => {});
+    });
+
+    regenBtn.addEventListener('click', async () => {
+      await regenerateSingleChunk(idx, ta.value, regenBtn);
+    });
+
+    els.chunksList.appendChild(row);
+  });
+}
+
+async function regenerateSingleChunk(idx, newText, btnEl) {
+  showError('');
+  const apiKey = requireApiKey();
+  if (!apiKey) return;
+
+  const trimmed = (newText || '').trim();
+  if (!trimmed) {
+    showError(t('errNoText'));
+    return;
+  }
+
+  const chunk = state.activeChunks[idx];
+  if (!chunk) return;
+
+  btnEl.disabled = true;
+  const origLabel = btnEl.textContent;
+  btnEl.textContent = t('chunkRegening');
+
+  try {
+    let turns;
+    if (chunk.mode === 'dialogue') {
+      const parsed = window.AIFeatures.parseDialogueTurns(trimmed);
+      turns = parsed.turns.length ? parsed.turns : [{ speaker: 'Speaker 1', text: trimmed }];
+    } else {
+      turns = [{ speaker: 'Narrator', text: trimmed }];
+    }
+
+    const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
+      apiKey,
+      turns,
+      voiceMap: chunk.mode === 'dialogue' ? { ...state.speakerVoiceMap } : { Narrator: chunk.voice },
+      defaultVoice: chunk.voice,
+      defaultStyle: chunk.style,
+      model: chunk.model || 'gemini-3.8-flash-tts',
+      lang: state.lang,
+    });
+
+    const extracted = await window.AudioEngine.extractPcmFromBytes(bytes, mimeType);
+    let finalPcm = extracted.pcm;
+    if (state.studioPolish && typeof window.AudioEngine.polishPcm === 'function') {
+      finalPcm = await window.AudioEngine.polishPcm(finalPcm, extracted.sampleRate);
+    }
+
+    chunk.text = trimmed;
+    chunk.turns = turns;
+    chunk.pcm = finalPcm;
+    chunk.durationSec = finalPcm.length / (extracted.sampleRate * extracted.numChannels);
+
+    // Immediately re-stitch master WAV + waveform + SRT
+    const pcmChunks = state.activeChunks.map((c) => c.pcm);
+    const stitched = window.AudioEngine.buildWavBlobFromPcmChunks(
+      pcmChunks,
+      state.currentSampleRate,
+      state.currentNumChannels,
+      state.currentPauseMs
+    );
+    const srtText = window.AudioEngine.buildSrt(
+      state.activeChunks.map((c) => ({ text: c.text, durationSec: c.durationSec })),
+      state.currentPauseMs
+    );
+
+    await loadAudioOutput({
+      ...stitched,
+      voice: chunk.mode === 'dialogue' ? 'Multi-Speaker' : chunk.voice,
+      mode: chunk.mode,
+      title: els.audioTitle.textContent,
+      srtText,
+      pauseMs: state.currentPauseMs,
+      persistToHistory: true,
+      existingHistoryId: state.currentHistoryId,
+    });
+
+    renderChunksList();
+    showToast(t('toastChunkUpdated'));
+  } catch (err) {
+    showError(err.message || String(err));
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = origLabel;
+  }
 }
 
 // ===== Main Unlimited Speech Generation Flow =====
 async function runGeneration(resumeFromPending = false) {
   showError('');
-  const apiKey = state.apiKey.trim();
-  if (!apiKey) {
-    showError(t('errNoKey'));
-    els.apiCard.classList.remove('collapsed');
-    els.apiCardBody.classList.remove('hidden');
-    els.apiKeyInput.focus();
-    return;
-  }
+  const apiKey = requireApiKey();
+  if (!apiKey) return;
 
   let job;
   if (resumeFromPending && state.pendingJob) {
@@ -848,16 +1066,48 @@ async function runGeneration(resumeFromPending = false) {
       els.textInput.focus();
       return;
     }
+
     const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
-    const chunks = splitTextIntoChunks(text, maxChunk);
+    const style = getSelectedStylePrompt();
+    const isDialogue = state.mode === 'dialogue';
+    let batches = [];
+
+    if (isDialogue) {
+      const parsed = window.AIFeatures.parseDialogueTurns(text);
+      refreshSpeakerMapping();
+      const grouped = window.AIFeatures.groupDialogueIntoBatches(parsed.turns, maxChunk);
+      batches = grouped.map((b) => ({
+        text: b.text,
+        turns: b.turns,
+        speakers: b.speakers,
+      }));
+    } else {
+      const chunks = window.AIFeatures.splitTextIntoChunks(text, maxChunk);
+      batches = chunks.map((c) => ({
+        text: c,
+        turns: [{ speaker: 'Narrator', text: c }],
+        speakers: ['Narrator'],
+      }));
+    }
+
+    if (!batches.length) {
+      showError(t('errNoText'));
+      return;
+    }
+
     job = {
-      chunks,
-      pcmChunks: [],
+      mode: state.mode,
+      batches,
+      completedChunks: [],
       sampleRate: 24000,
       numChannels: 1,
       nextIndex: 0,
-      voice: state.selectedVoice,
-      style: getSelectedStylePrompt(),
+      voice: isDialogue
+        ? (state.detectedSpeakers.slice(0, 3).join(', ') || 'Multi-Speaker')
+        : state.selectedVoice,
+      voiceMap: isDialogue ? { ...state.speakerVoiceMap } : { Narrator: state.selectedVoice },
+      defaultVoice: state.selectedVoice,
+      style,
       modelSetting: els.modelSelect.value,
       pauseMs: parseInt(els.pauseMsSelect.value, 10) || 0,
       snippet: text.slice(0, 48).replace(/\s+/g, ' '),
@@ -882,8 +1132,9 @@ async function runGeneration(resumeFromPending = false) {
   }, 500);
 
   try {
-    const total = job.chunks.length;
+    const total = job.batches.length;
     for (let i = job.nextIndex; i < total; i++) {
+      const batch = job.batches[i];
       const pct = Math.round((i / total) * 100);
       els.progressFill.style.width = `${Math.max(4, pct)}%`;
       els.progressPercent.textContent = `${pct}%`;
@@ -899,19 +1150,39 @@ async function runGeneration(resumeFromPending = false) {
             : 'gemini-3.8-flash-lite-tts'
           : job.modelSetting;
 
-      els.progressDetail.textContent = `${job.voice} · ${model} · ${job.chunks[i].length} chars`;
+      const polishTag = state.studioPolish ? ' · Studio Polish' : '';
+      els.progressDetail.textContent = `${job.voice} · ${model} · ${batch.text.length} chars${polishTag}`;
 
-      const { bytes, mimeType } = await callGeminiTts({
+      const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
         apiKey,
-        text: job.chunks[i],
-        voice: job.voice,
-        style: job.style,
+        turns: batch.turns,
+        voiceMap: job.voiceMap,
+        defaultVoice: job.defaultVoice,
+        defaultStyle: job.style,
         model,
         signal,
+        lang: state.lang,
       });
 
-      const extracted = await extractPcmFromBytes(bytes, mimeType);
-      job.pcmChunks.push(extracted.pcm);
+      const extracted = await window.AudioEngine.extractPcmFromBytes(bytes, mimeType);
+      let finalPcm = extracted.pcm;
+      if (state.studioPolish && typeof window.AudioEngine.polishPcm === 'function') {
+        finalPcm = await window.AudioEngine.polishPcm(finalPcm, extracted.sampleRate);
+      }
+
+      const chunkDur = finalPcm.length / (extracted.sampleRate * extracted.numChannels);
+      job.completedChunks.push({
+        index: i,
+        text: batch.text,
+        turns: batch.turns,
+        pcm: finalPcm,
+        durationSec: chunkDur,
+        model,
+        mode: job.mode,
+        voice: job.defaultVoice,
+        voiceMap: job.voiceMap,
+        style: job.style,
+      });
       job.sampleRate = extracted.sampleRate;
       job.numChannels = extracted.numChannels;
       job.nextIndex = i + 1;
@@ -920,67 +1191,88 @@ async function runGeneration(resumeFromPending = false) {
       els.progressFill.style.width = `${donePct}%`;
       els.progressPercent.textContent = `${donePct}%`;
 
-      // Respect rate limit between chunks on multi-chunk jobs
       if (i < total - 1) {
         await sleep(1400, signal);
       }
     }
 
-    // Stitch all PCM chunks into one lossless WAV file
-    const stitched = buildWavBlobFromPcmChunks(
-      job.pcmChunks,
+    // Stitch all PCM chunks + generate SRT
+    const pcmChunks = job.completedChunks.map((c) => c.pcm);
+    const stitched = window.AudioEngine.buildWavBlobFromPcmChunks(
+      pcmChunks,
       job.sampleRate,
       job.numChannels,
       job.pauseMs
     );
+    const srtText = window.AudioEngine.buildSrt(
+      job.completedChunks.map((c) => ({ text: c.text, durationSec: c.durationSec })),
+      job.pauseMs
+    );
 
-    loadAudioOutput({
+    state.activeChunks = job.completedChunks;
+    state.currentHistoryId = null;
+
+    await loadAudioOutput({
       ...stitched,
       voice: job.voice,
+      mode: job.mode,
       title: `${job.voice} · "${job.snippet}${job.snippet.length >= 48 ? '...' : ''}"`,
-      addToHistory: true,
+      srtText,
+      snippet: job.snippet,
+      pauseMs: job.pauseMs,
+      persistToHistory: true,
     });
 
+    renderChunksList();
     state.pendingJob = null;
+
     els.progressLabel.textContent =
       state.lang === 'my'
-        ? `ပြီးဆုံးပါပြီ! (စုစုပေါင်း ${job.chunks.length} ပိုင်း ပေါင်းစပ်ပြီး)`
-        : `Complete! Merged ${job.chunks.length} chunk(s).`;
+        ? `ပြီးဆုံးပါပြီ! (စုစုပေါင်း ${job.batches.length} ပိုင်း ပေါင်းစပ်ပြီး)`
+        : `Complete! Merged ${job.batches.length} chunk(s).`;
 
     showToast(
       state.lang === 'my'
-        ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ! Download ဆွဲနိုင်ပါပြီ။'
-        : 'Audio generated and ready to download!'
+        ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ! WAV / MP3 / SRT Download ဆွဲနိုင်ပါပြီ။'
+        : 'Audio ready! Download WAV, MP3, or SRT subtitles.'
     );
 
-    // Smooth scroll to player
     els.playerCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
     if (err.name === 'AbortError') {
       showError(
         state.lang === 'my'
-          ? `အသံထုတ်ခြင်းကို ရပ်တန့်လိုက်ပါပြီ (${job.nextIndex}/${job.chunks.length} ပိုင်း ပြီးစီးထားသည်)။`
-          : `Generation stopped (${job.nextIndex}/${job.chunks.length} chunks completed).`
+          ? `အသံထုတ်ခြင်းကို ရပ်တန့်လိုက်ပါပြီ (${job.nextIndex}/${job.batches.length} ပိုင်း ပြီးစီးထားသည်)။`
+          : `Generation stopped (${job.nextIndex}/${job.batches.length} chunks completed).`
       );
     } else {
       showError(err.message || String(err));
     }
 
-    // If at least 1 chunk succeeded, still let user download partial audio & resume remaining!
-    if (job.pcmChunks.length > 0) {
-      const partial = buildWavBlobFromPcmChunks(
-        job.pcmChunks,
+    if (job.completedChunks.length > 0) {
+      const pcmChunks = job.completedChunks.map((c) => c.pcm);
+      const partial = window.AudioEngine.buildWavBlobFromPcmChunks(
+        pcmChunks,
         job.sampleRate,
         job.numChannels,
         job.pauseMs
       );
-      loadAudioOutput({
+      const srtText = window.AudioEngine.buildSrt(
+        job.completedChunks.map((c) => ({ text: c.text, durationSec: c.durationSec })),
+        job.pauseMs
+      );
+      state.activeChunks = job.completedChunks;
+      await loadAudioOutput({
         ...partial,
         voice: job.voice,
-        title: `${job.voice} (Partial ${job.nextIndex}/${job.chunks.length})`,
-        addToHistory: false,
+        mode: job.mode,
+        title: `${job.voice} (Partial ${job.nextIndex}/${job.batches.length})`,
+        srtText,
+        pauseMs: job.pauseMs,
+        persistToHistory: false,
       });
-      if (job.nextIndex < job.chunks.length) {
+      renderChunksList();
+      if (job.nextIndex < job.batches.length) {
         els.resumeBtn.classList.remove('hidden');
       }
     }
@@ -997,14 +1289,8 @@ async function runGeneration(resumeFromPending = false) {
 // ===== Quick Voice Preview =====
 async function previewSelectedVoice() {
   showError('');
-  const apiKey = state.apiKey.trim();
-  if (!apiKey) {
-    showError(t('errNoKey'));
-    els.apiCard.classList.remove('collapsed');
-    els.apiCardBody.classList.remove('hidden');
-    els.apiKeyInput.focus();
-    return;
-  }
+  const apiKey = requireApiKey();
+  if (!apiKey) return;
 
   els.previewVoiceBtn.disabled = true;
   const origHtml = els.previewVoiceBtn.innerHTML;
@@ -1016,16 +1302,22 @@ async function previewSelectedVoice() {
         ? `မင်္ဂလာပါ၊ ကျွန်တော်က ${state.selectedVoice} အသံပါ။ ဒီအသံနဲ့ စာသားတွေကို ကြည်လင်ပြတ်သားစွာ ဖတ်ပြပေးနိုင်ပါတယ်။`
         : `Hello! This is the ${state.selectedVoice} voice. I can read your scripts clearly and naturally.`;
 
-    const { bytes, mimeType } = await callGeminiTts({
+    const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
       apiKey,
-      text: sampleLine,
-      voice: state.selectedVoice,
-      style: getSelectedStylePrompt(),
+      turns: [{ speaker: 'Narrator', text: sampleLine }],
+      voiceMap: { Narrator: state.selectedVoice },
+      defaultVoice: state.selectedVoice,
+      defaultStyle: getSelectedStylePrompt(),
       model: 'gemini-3.8-flash-lite-tts',
+      lang: state.lang,
     });
 
-    const extracted = await extractPcmFromBytes(bytes, mimeType);
-    const wav = buildWavBlobFromPcmChunks([extracted.pcm], extracted.sampleRate, extracted.numChannels, 0);
+    const extracted = await window.AudioEngine.extractPcmFromBytes(bytes, mimeType);
+    let finalPcm = extracted.pcm;
+    if (state.studioPolish && typeof window.AudioEngine.polishPcm === 'function') {
+      finalPcm = await window.AudioEngine.polishPcm(finalPcm, extracted.sampleRate);
+    }
+    const wav = window.AudioEngine.buildWavBlobFromPcmChunks([finalPcm], extracted.sampleRate, extracted.numChannels, 0);
     const previewUrl = URL.createObjectURL(wav.blob);
     const audio = new Audio(previewUrl);
     audio.onended = () => URL.revokeObjectURL(previewUrl);
@@ -1038,19 +1330,56 @@ async function previewSelectedVoice() {
   }
 }
 
-// ===== Event Wiring =====
+// ===== MP3 Download Handler =====
+async function handleDownloadMp3() {
+  if (!state.activeChunks.length && !state.currentWavBlob) return;
+
+  els.downloadMp3Btn.disabled = true;
+  const origText = els.downloadMp3Text.textContent;
+  els.downloadMp3Text.textContent = t('encodingMp3');
+
+  try {
+    let pcmChunks = [];
+    let sampleRate = state.currentSampleRate || 24000;
+    let pauseMs = state.currentPauseMs || 0;
+
+    if (state.activeChunks.length > 0) {
+      pcmChunks = state.activeChunks.map((c) => c.pcm);
+    } else if (state.currentWavBlob) {
+      const ab = await state.currentWavBlob.arrayBuffer();
+      const extracted = await window.AudioEngine.extractPcmFromBytes(new Uint8Array(ab), 'audio/wav');
+      pcmChunks = [extracted.pcm];
+      sampleRate = extracted.sampleRate;
+      pauseMs = 0;
+    }
+
+    const mp3 = window.AudioEngine.encodeMp3FromPcmChunks(pcmChunks, sampleRate, pauseMs);
+    triggerDownloadBlob(mp3.blob, `${state.currentFilenameBase}.mp3`);
+    showToast(t('toastMp3Ready'));
+  } catch (err) {
+    showError(err.message || String(err));
+  } finally {
+    els.downloadMp3Btn.disabled = false;
+    els.downloadMp3Text.textContent = origText;
+  }
+}
+
+// ===== Event Wiring & Initialization =====
 function init() {
-  // Restore saved API key & draft text
+  // Restore saved API key, Studio Polish toggle, draft text
   if (state.apiKey) {
     els.apiKeyInput.value = state.apiKey;
   }
+  els.studioPolishToggle.checked = state.studioPolish;
+
   const savedDraft = localStorage.getItem('gtts_draft_text');
   if (savedDraft) {
     els.textInput.value = savedDraft;
   }
 
   applyLanguage();
-  updateTextStats();
+  setMode(state.mode);
+  loadHistoryFromDB();
 
   // Language switcher
   els.langMy.addEventListener('click', () => {
@@ -1062,6 +1391,36 @@ function init() {
     state.lang = 'en';
     localStorage.setItem('gtts_lang', 'en');
     applyLanguage();
+  });
+
+  // Mode tabs
+  els.modeSingleBtn.addEventListener('click', () => setMode('single'));
+  els.modeDialogueBtn.addEventListener('click', () => setMode('dialogue'));
+  els.dialogueSampleBtn.addEventListener('click', () => {
+    els.textInput.value = SAMPLE_DIALOGUES[state.lang] || SAMPLE_DIALOGUES.my;
+    refreshSpeakerMapping();
+    updateTextStats();
+  });
+
+  // AI Script Tools Toolbar
+  document.querySelectorAll('.ai-tool-btn[data-ai-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => runAiScriptTool(btn.dataset.aiMode));
+  });
+  els.aiUndoBtn.addEventListener('click', () => {
+    if (state.undoText !== null) {
+      els.textInput.value = state.undoText;
+      state.undoText = null;
+      els.aiUndoBtn.classList.add('hidden');
+      if (state.mode === 'dialogue') refreshSpeakerMapping();
+      updateTextStats();
+      showToast(t('toastUndoDone'));
+    }
+  });
+
+  // Studio Mic Polish toggle
+  els.studioPolishToggle.addEventListener('change', () => {
+    state.studioPolish = els.studioPolishToggle.checked;
+    localStorage.setItem('gtts_studio_polish', String(state.studioPolish));
   });
 
   // API Card collapse/expand
@@ -1078,12 +1437,10 @@ function init() {
     els.apiKeyInput.focus();
   });
 
-  // Track when user clicks "Get API Key from Google AI Studio"
+  // Google AI Studio 1-click flow
   els.getApiKeyBtn.addEventListener('click', () => {
     state.wentToStudio = true;
   });
-
-  // Highlight Paste button smoothly when user returns from Google AI Studio
   window.addEventListener('focus', () => {
     if (state.wentToStudio && !state.apiKey.trim()) {
       els.pasteKeyBtn.classList.add('btn-pulse');
@@ -1093,7 +1450,6 @@ function init() {
     }
   });
 
-  // API Key input & Paste
   els.apiKeyInput.addEventListener('input', () => {
     state.apiKey = els.apiKeyInput.value.trim();
     localStorage.setItem('gtts_api_key', state.apiKey);
@@ -1129,7 +1485,10 @@ function init() {
   });
 
   // Text input & file upload
-  els.textInput.addEventListener('input', updateTextStats);
+  els.textInput.addEventListener('input', () => {
+    if (state.mode === 'dialogue') refreshSpeakerMapping();
+    updateTextStats();
+  });
   els.chunkSizeSelect.addEventListener('change', updateTextStats);
 
   els.txtFileInput.addEventListener('change', async (e) => {
@@ -1137,12 +1496,18 @@ function init() {
     if (!file) return;
     const content = await file.text();
     els.textInput.value = content;
+    if (state.mode === 'dialogue') refreshSpeakerMapping();
     updateTextStats();
     e.target.value = '';
   });
 
   els.sampleTextBtn.addEventListener('click', () => {
-    els.textInput.value = SAMPLE_TEXTS[state.lang] || SAMPLE_TEXTS.my;
+    if (state.mode === 'dialogue') {
+      els.textInput.value = SAMPLE_DIALOGUES[state.lang] || SAMPLE_DIALOGUES.my;
+      refreshSpeakerMapping();
+    } else {
+      els.textInput.value = SAMPLE_TEXTS[state.lang] || SAMPLE_TEXTS.my;
+    }
     updateTextStats();
   });
 
@@ -1150,6 +1515,7 @@ function init() {
     els.textInput.value = '';
     state.pendingJob = null;
     els.resumeBtn.classList.add('hidden');
+    if (state.mode === 'dialogue') refreshSpeakerMapping();
     updateTextStats();
   });
 
@@ -1168,13 +1534,35 @@ function init() {
     els.customStyleWrap.classList.toggle('hidden', els.stylePresetSelect.value !== 'custom');
   });
 
-  // Actions
+  // Generation actions
   els.generateBtn.addEventListener('click', () => runGeneration(false));
   els.resumeBtn.addEventListener('click', () => runGeneration(true));
   els.cancelBtn.addEventListener('click', () => {
     if (state.abortController) state.abortController.abort();
   });
   els.previewVoiceBtn.addEventListener('click', previewSelectedVoice);
+
+  // Chunks Card collapse/expand
+  els.toggleChunksBtn.addEventListener('click', () => {
+    const collapsed = els.chunksList.classList.toggle('hidden');
+    els.toggleChunksBtn.classList.toggle('rotated', collapsed);
+  });
+
+  // Clear All History
+  els.clearHistoryBtn.addEventListener('click', async () => {
+    try {
+      if (window.HistoryDB && typeof window.HistoryDB.clearAll === 'function') {
+        await window.HistoryDB.clearAll();
+      }
+    } catch (e) {
+      console.warn('HistoryDB clearAll failed:', e);
+    }
+    state.history.forEach((h) => {
+      if (h.url) URL.revokeObjectURL(h.url);
+    });
+    state.history = [];
+    renderHistory();
+  });
 
   // Audio player controls
   els.playPauseBtn.addEventListener('click', () => {
@@ -1232,14 +1620,19 @@ function init() {
     els.audioEl.playbackRate = parseFloat(els.speedSelect.value) || 1;
   });
 
+  // Download buttons: WAV, MP3, SRT
   els.downloadWavBtn.addEventListener('click', () => {
-    if (!state.currentWavUrl) return;
-    const a = document.createElement('a');
-    a.href = state.currentWavUrl;
-    a.download = state.currentFilename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    if (!state.currentWavBlob) return;
+    triggerDownloadBlob(state.currentWavBlob, `${state.currentFilenameBase}.wav`);
+  });
+
+  els.downloadMp3Btn.addEventListener('click', handleDownloadMp3);
+
+  els.downloadSrtBtn.addEventListener('click', () => {
+    if (!state.currentSrtText) return;
+    const srtBlob = new Blob([state.currentSrtText], { type: 'text/plain;charset=utf-8' });
+    triggerDownloadBlob(srtBlob, `${state.currentFilenameBase}.srt`);
+    showToast(t('toastSrtReady'));
   });
 
   window.addEventListener('resize', () => {
