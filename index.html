@@ -2,19 +2,21 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gemini TTS — Unlimited Text-to-Speech</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090b10" />
+  <title>Gemini TTS Studio — AI Voice & Script Director</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="manifest" href="manifest.json?v=20261224-3" />
-  <meta name="theme-color" content="#0b0e14" />
+  <link rel="manifest" href="manifest.json?v=20261224-4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261224-3" />
+  <link rel="stylesheet" href="styles.css?v=20261224-4" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Minimal Single-Line Top Bar -->
+    <!-- Top Header (Desktop: 4-tab nav + right actions; Mobile/Tablet: compact bar) -->
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
@@ -27,19 +29,31 @@
         <h1 class="brand-title">Gemini TTS</h1>
       </div>
 
+      <!-- Desktop Centered Navigation Tabs (>= 900px) -->
+      <nav class="desktop-nav" role="tablist" aria-label="Main Navigation">
+        <button class="nav-pill active" data-tab="studio" role="tab" aria-selected="true" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span data-i18n="navStudio">ဖန်တီးရန်</span>
+        </button>
+        <button class="nav-pill" data-tab="director" role="tab" aria-selected="false" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M8 4v4M16 4v4"/></svg>
+          <span data-i18n="navDirector">Script ခွဲခြမ်းစိတ်ဖြာ</span>
+        </button>
+        <button class="nav-pill" data-tab="voices" role="tab" aria-selected="false" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span data-i18n="navVoices">အသံများ</span>
+        </button>
+        <button class="nav-pill" data-tab="history" role="tab" aria-selected="false" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span data-i18n="navHistory">မှတ်တမ်း</span>
+          <span id="historyBadgeDesktop" class="count-badge hidden">0</span>
+        </button>
+      </nav>
+
       <div class="topbar-actions">
         <button id="apiKeyOpenBtn" class="top-pill disconnected" type="button">
           <span class="status-dot"></span>
           <span id="apiStatusText" data-i18n="apiKeyShort">API Key</span>
-        </button>
-
-        <button id="historyOpenBtn" class="top-pill" type="button">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-          </svg>
-          <span data-i18n="historyShort">History</span>
-          <span id="historyBadge" class="count-badge hidden">0</span>
         </button>
 
         <div class="lang-toggle" role="group" aria-label="Language">
@@ -58,173 +72,285 @@
       <button id="apiNoticeConnectBtn" class="notice-link-btn" type="button" data-i18n="apiNoticeBtn">API Key ချိတ်ဆက်ရန် →</button>
     </div>
 
-    <!-- Single Centered Studio Card -->
+    <!-- Main Content Views -->
     <main class="studio-main">
-      <section class="card studio-card">
-        <!-- Card Top Row: Mode Switcher + Compact Script Tools -->
-        <div class="studio-card-top">
-          <div class="mode-segmented" role="tablist" aria-label="Speech Mode">
-            <button id="modeSingleBtn" class="seg-btn active" role="tab" aria-selected="true" type="button" data-i18n="modeSingle">တစ်ဦးတည်း</button>
-            <button id="modeDialogueBtn" class="seg-btn" role="tab" aria-selected="false" type="button" data-i18n="modeDialogue">စကားပြော</button>
+      <!-- ==================== TAB 1: STUDIO (CREATE) ==================== -->
+      <section id="viewStudio" class="tab-view" data-view="studio">
+        <div class="card studio-card">
+          <!-- Card Top Row: Mode Switcher + Compact Script Tools -->
+          <div class="studio-card-top">
+            <div class="mode-segmented" role="tablist" aria-label="Speech Mode">
+              <button id="modeSingleBtn" class="seg-btn active" role="tab" aria-selected="true" type="button" data-i18n="modeSingle">တစ်ဦးတည်း</button>
+              <button id="modeDialogueBtn" class="seg-btn" role="tab" aria-selected="false" type="button" data-i18n="modeDialogue">စကားပြော</button>
+            </div>
+
+            <div class="editor-quick-actions">
+              <div class="dropdown-wrap">
+                <button id="aiMenuBtn" class="chip-btn chip-ai" type="button" aria-haspopup="true" aria-expanded="false">
+                  <span id="aiMenuBtnText" data-i18n="aiMenuBtn">✨ AI ပြင်ရန် ▾</span>
+                </button>
+                <div id="aiMenuDropdown" class="dropdown-menu hidden" role="menu">
+                  <button class="dropdown-item" data-ai-mode="clean" type="button" role="menuitem" data-i18n="aiClean">Clean Script (စာသားရှင်းရန်)</button>
+                  <button class="dropdown-item" data-ai-mode="translate-my" type="button" role="menuitem" data-i18n="aiTransMy">→ မြန်မာဘာသာပြန်</button>
+                  <button class="dropdown-item" data-ai-mode="translate-en" type="button" role="menuitem" data-i18n="aiTransEn">→ English Translate</button>
+                  <button class="dropdown-item" data-ai-mode="dialogue" type="button" role="menuitem" data-i18n="aiDialogue">→ Podcast Dialogue</button>
+                  <div id="aiUndoDivider" class="dropdown-divider hidden"></div>
+                  <button id="aiUndoMenuBtn" class="dropdown-item dropdown-undo hidden" type="button" role="menuitem" data-i18n="aiUndo">↩ Undo</button>
+                </div>
+              </div>
+
+              <button id="aiUndoInlineBtn" class="chip-btn chip-undo hidden" type="button" data-i18n="aiUndo">↩ Undo</button>
+
+              <label class="chip-btn file-label">
+                <span data-i18n="uploadTxt">ဖိုင် (.txt)</span>
+                <input id="txtFileInput" type="file" accept=".txt,.md,.srt" hidden />
+              </label>
+
+              <button id="sampleTextBtn" class="chip-btn" type="button" data-i18n="sampleBtn">နမူနာ</button>
+              <button id="clearTextBtn" class="chip-btn" type="button" data-i18n="clearBtn">ဖျက်ရန်</button>
+            </div>
           </div>
 
-          <div class="editor-quick-actions">
-            <!-- AI Tools Dropdown -->
-            <div class="dropdown-wrap">
-              <button id="aiMenuBtn" class="chip-btn chip-ai" type="button" aria-haspopup="true" aria-expanded="false">
-                <span id="aiMenuBtnText" data-i18n="aiMenuBtn">✨ AI ပြင်ရန် ▾</span>
-              </button>
-              <div id="aiMenuDropdown" class="dropdown-menu hidden" role="menu">
-                <button class="dropdown-item" data-ai-mode="clean" type="button" role="menuitem" data-i18n="aiClean">Clean Script (စာသားရှင်းရန်)</button>
-                <button class="dropdown-item" data-ai-mode="translate-my" type="button" role="menuitem" data-i18n="aiTransMy">→ မြန်မာဘာသာပြန်</button>
-                <button class="dropdown-item" data-ai-mode="translate-en" type="button" role="menuitem" data-i18n="aiTransEn">→ English Translate</button>
-                <button class="dropdown-item" data-ai-mode="dialogue" type="button" role="menuitem" data-i18n="aiDialogue">→ Podcast Dialogue</button>
-                <div id="aiUndoDivider" class="dropdown-divider hidden"></div>
-                <button id="aiUndoMenuBtn" class="dropdown-item dropdown-undo hidden" type="button" role="menuitem" data-i18n="aiUndo">↩ Undo</button>
+          <!-- Dialogue Inline Speaker Mapping Strip -->
+          <div id="dialoguePanel" class="dialogue-strip hidden">
+            <div id="speakerMappingList" class="speaker-chips"></div>
+            <button id="dialogueSampleBtn" class="dialogue-sample-link" type="button" data-i18n="dialogueSampleBtn">Dialogue နမူနာ</button>
+          </div>
+
+          <!-- Airy Textarea -->
+          <div class="textarea-area">
+            <textarea
+              id="textInput"
+              class="script-textarea"
+              placeholder="အသံပြောင်းလိုသော စာသားကို ဒီနေရာမှာ ရေးထည့် သို့မဟုတ် Paste ချလိုက်ပါ..."
+            ></textarea>
+          </div>
+
+          <!-- Custom Style Inline Input -->
+          <div id="customStyleWrap" class="inline-subbar hidden">
+            <input
+              id="customStyleInput"
+              type="text"
+              class="clean-input"
+              placeholder="e.g. Warm, expressive Burmese YouTube narrator with lively tone"
+            />
+          </div>
+
+          <!-- Collapsible Advanced Settings Strip -->
+          <div id="advancedPanel" class="advanced-panel hidden">
+            <div class="advanced-row-toggle">
+              <div class="adv-toggle-text">
+                <label for="studioPolishToggle" class="adv-toggle-title" data-i18n="polishLabel">Studio Mic Polish (EQ + Compressor + Loudness)</label>
+                <span class="adv-toggle-desc" data-i18n="polishDesc">အသံကို ပိုမိုကြည်လင်နွေးထွေးအောင် ညှိပေးမည်</span>
+              </div>
+              <label class="switch" aria-label="Studio Mic Polish">
+                <input id="studioPolishToggle" type="checkbox" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="advanced-grid">
+              <div class="adv-field">
+                <label class="adv-label" for="modelSelect" data-i18n="modelLabel">Model</label>
+                <select id="modelSelect" class="clean-select">
+                  <option value="auto" selected>Auto (Flash + Lite — x2 Quota)</option>
+                  <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
+                  <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
+                </select>
+              </div>
+              <div class="adv-field">
+                <label class="adv-label" for="chunkSizeSelect" data-i18n="chunkSizeLabel">တစ်ပိုင်း စာလုံးရေ</label>
+                <select id="chunkSizeSelect" class="clean-select">
+                  <option value="800">800 chars</option>
+                  <option value="1400" selected>1,400 chars</option>
+                  <option value="2200">2,200 chars</option>
+                </select>
+              </div>
+              <div class="adv-field">
+                <label class="adv-label" for="pauseMsSelect" data-i18n="pauseLabel">အပိုင်းကြား ရပ်ချိန်</label>
+                <select id="pauseMsSelect" class="clean-select">
+                  <option value="0">0 ms</option>
+                  <option value="180" selected>180 ms</option>
+                  <option value="350">350 ms</option>
+                </select>
               </div>
             </div>
-
-            <button id="aiUndoInlineBtn" class="chip-btn chip-undo hidden" type="button" data-i18n="aiUndo">↩ Undo</button>
-
-            <label class="chip-btn file-label">
-              <span data-i18n="uploadTxt">ဖိုင် (.txt)</span>
-              <input id="txtFileInput" type="file" accept=".txt,.md,.srt" hidden />
-            </label>
-
-            <button id="sampleTextBtn" class="chip-btn" type="button" data-i18n="sampleBtn">နမူနာ</button>
-            <button id="clearTextBtn" class="chip-btn" type="button" data-i18n="clearBtn">ဖျက်ရန်</button>
-          </div>
-        </div>
-
-        <!-- Dialogue Inline Speaker Mapping Strip (Dialogue Mode Only) -->
-        <div id="dialoguePanel" class="dialogue-strip hidden">
-          <div id="speakerMappingList" class="speaker-chips"></div>
-          <button id="dialogueSampleBtn" class="dialogue-sample-link" type="button" data-i18n="dialogueSampleBtn">Dialogue နမူနာ</button>
-        </div>
-
-        <!-- Airy Borderless Textarea -->
-        <div class="textarea-area">
-          <textarea
-            id="textInput"
-            class="script-textarea"
-            placeholder="အသံပြောင်းလိုသော စာသားကို ဒီနေရာမှာ ရေးထည့် သို့မဟုတ် Paste ချလိုက်ပါ..."
-          ></textarea>
-        </div>
-
-        <!-- Custom Style Inline Input (Only shown if Custom style selected) -->
-        <div id="customStyleWrap" class="inline-subbar hidden">
-          <input
-            id="customStyleInput"
-            type="text"
-            class="clean-input"
-            placeholder="e.g. Warm, expressive Burmese YouTube narrator with lively tone"
-          />
-        </div>
-
-        <!-- Collapsible Advanced Settings Strip (Hidden by default) -->
-        <div id="advancedPanel" class="advanced-panel hidden">
-          <div class="advanced-row-toggle">
-            <div class="adv-toggle-text">
-              <label for="studioPolishToggle" class="adv-toggle-title" data-i18n="polishLabel">Studio Mic Polish (EQ + Compressor + Loudness)</label>
-              <span class="adv-toggle-desc" data-i18n="polishDesc">အသံကို ပိုမိုကြည်လင်နွေးထွေးအောင် ညှိပေးမည်</span>
-            </div>
-            <label class="switch" aria-label="Studio Mic Polish">
-              <input id="studioPolishToggle" type="checkbox" checked />
-              <span class="switch-slider"></span>
-            </label>
           </div>
 
-          <div class="advanced-grid">
-            <div class="adv-field">
-              <label class="adv-label" for="modelSelect" data-i18n="modelLabel">Model</label>
-              <select id="modelSelect" class="clean-select">
-                <option value="auto" selected>Auto (Flash + Lite — x2 Quota)</option>
-                <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts</option>
-                <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts</option>
-              </select>
-            </div>
-            <div class="adv-field">
-              <label class="adv-label" for="chunkSizeSelect" data-i18n="chunkSizeLabel">တစ်ပိုင်း စာလုံးရေ</label>
-              <select id="chunkSizeSelect" class="clean-select">
-                <option value="800">800 chars</option>
-                <option value="1400" selected>1,400 chars</option>
-                <option value="2200">2,200 chars</option>
-              </select>
-            </div>
-            <div class="adv-field">
-              <label class="adv-label" for="pauseMsSelect" data-i18n="pauseLabel">အပိုင်းကြား ရပ်ချိန်</label>
-              <select id="pauseMsSelect" class="clean-select">
-                <option value="0">0 ms</option>
-                <option value="180" selected>180 ms</option>
-                <option value="350">350 ms</option>
-              </select>
-            </div>
-          </div>
-        </div>
+          <!-- Clean Bottom Action Bar -->
+          <div class="studio-action-bar">
+            <div class="action-bar-left">
+              <div class="voice-picker-combo">
+                <button id="openVoicesTabBtn" class="control-pill voice-trigger" type="button">
+                  <span class="voice-mic" aria-hidden="true">🎙</span>
+                  <span id="selectedVoiceLabel">Puck · ကျား</span>
+                  <span class="caret" aria-hidden="true">▾</span>
+                </button>
+                <button id="previewVoiceBtn" class="control-icon-btn" type="button" title="Test Voice" aria-label="Test Voice">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </button>
+              </div>
 
-        <!-- Single Clean Bottom Action Bar -->
-        <div class="studio-action-bar">
-          <div class="action-bar-left">
-            <!-- Voice Picker Trigger + Quick Preview -->
-            <div class="voice-picker-combo">
-              <button id="openVoiceModalBtn" class="control-pill voice-trigger" type="button">
-                <span class="voice-mic" aria-hidden="true">🎙</span>
-                <span id="selectedVoiceLabel">Puck · ကျား</span>
-                <span class="caret" aria-hidden="true">▾</span>
-              </button>
-              <button id="previewVoiceBtn" class="control-icon-btn" type="button" title="Test Voice" aria-label="Test Voice">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <select id="stylePresetSelect" class="control-pill style-select" aria-label="Speaking Style">
+                <option value="natural" data-i18n="styleNatural">သဘာဝ</option>
+                <option value="storyteller" data-i18n="styleStory">ပုံပြော</option>
+                <option value="news" data-i18n="styleNews">သတင်း</option>
+                <option value="comedy" data-i18n="styleComedy">ဟာသ</option>
+                <option value="calm" data-i18n="styleCalm">အေးဆေး</option>
+                <option value="dramatic" data-i18n="styleDramatic">ရုပ်ရှင်</option>
+                <option value="custom" data-i18n="styleCustom">Custom</option>
+              </select>
+
+              <button id="toggleAdvancedBtn" class="control-pill" type="button" aria-expanded="false">
+                <span aria-hidden="true">⚙️</span>
+                <span data-i18n="settingsShort">ချိန်ညှိချက်</span>
               </button>
             </div>
 
-            <!-- Compact Style Dropdown -->
-            <select id="stylePresetSelect" class="control-pill style-select" aria-label="Speaking Style">
-              <option value="natural" data-i18n="styleNatural">သဘာဝ</option>
-              <option value="storyteller" data-i18n="styleStory">ပုံပြော</option>
-              <option value="news" data-i18n="styleNews">သတင်း</option>
-              <option value="comedy" data-i18n="styleComedy">ဟာသ</option>
-              <option value="calm" data-i18n="styleCalm">အေးဆေး</option>
-              <option value="dramatic" data-i18n="styleDramatic">ရုပ်ရှင်</option>
-              <option value="custom" data-i18n="styleCustom">Custom</option>
-            </select>
-
-            <!-- Advanced Settings Toggle -->
-            <button id="toggleAdvancedBtn" class="control-pill" type="button" aria-expanded="false">
-              <span aria-hidden="true">⚙️</span>
-              <span data-i18n="settingsShort">ချိန်ညှိချက်</span>
-            </button>
-          </div>
-
-          <div class="action-bar-right">
-            <span id="charCountText" class="char-counter">0 စာလုံး</span>
-            <button id="cancelBtn" class="btn btn-danger hidden" type="button" data-i18n="cancelBtn">ရပ်ရန်</button>
-            <button id="resumeBtn" class="btn btn-secondary hidden" type="button" data-i18n="resumeBtn">ဆက်ထုတ်ရန်</button>
-            <button id="generateBtn" class="btn btn-primary" type="button">
-              <span id="generateBtnText" data-i18n="generateBtn">အသံဖိုင် ထုတ်မည်</span>
-            </button>
+            <div class="action-bar-right">
+              <span id="charCountText" class="char-counter">0 စာလုံး</span>
+              <button id="cancelBtn" class="btn btn-danger hidden" type="button" data-i18n="cancelBtn">ရပ်ရန်</button>
+              <button id="resumeBtn" class="btn btn-secondary hidden" type="button" data-i18n="resumeBtn">ဆက်ထုတ်ရန်</button>
+              <button id="generateBtn" class="btn btn-primary btn-generate" type="button">
+                <span id="generateBtnText" data-i18n="generateBtn">အသံဖိုင် ထုတ်မည်</span>
+              </button>
+            </div>
           </div>
         </div>
-
-        <!-- Progress Panel (Only shown while generating) -->
-        <div id="progressPanel" class="progress-panel hidden">
-          <div class="progress-top">
-            <span id="progressLabel" class="progress-label">ပြင်ဆင်နေပါသည်...</span>
-            <span id="progressPercent" class="progress-percent">0%</span>
-          </div>
-          <div class="progress-track">
-            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
-          </div>
-          <div class="progress-sub">
-            <span id="progressDetail" class="progress-detail"></span>
-            <span id="progressTimer" class="progress-timer">00:00</span>
-          </div>
-        </div>
-
-        <!-- Error Banner -->
-        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
       </section>
 
-      <!-- Clean Result Player Card (Only appears after generating) -->
+      <!-- ==================== TAB 2: AI SCRIPT DIRECTOR ==================== -->
+      <section id="viewDirector" class="tab-view hidden" data-view="director">
+        <div class="card director-card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title" data-i18n="dirTitle">🎬 AI Script Director (စာသားခွဲခြမ်းစိတ်ဖြာရန်)</h2>
+              <p class="section-desc" data-i18n="dirDesc">Script ဖိုင်တင်လိုက်ရုံနဲ့ AI က ဇာတ်ကောင်များ၊ အသံများနှင့် စိတ်ခံစားချက် လေယူလေသိမ်း (Tone) များကို အလိုအလျောက် ခွဲခြားသတ်မှတ်ပေးပါမယ်။</p>
+            </div>
+          </div>
+
+          <!-- Script File Dropzone -->
+          <div id="directorDropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload Script File">
+            <input id="directorFileInput" type="file" accept=".txt,.md,.srt" hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <polyline points="9 15 12 12 15 15"/>
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong data-i18n="dirDropTitle">Script ဖိုင် (.txt, .md, .srt) ကို ဒီမှာ နှိပ်တင်ပါ သို့မဟုတ် ဆွဲထည့်ပါ</strong>
+              <span id="directorFileMeta" class="dropzone-meta" data-i18n="dirDropSub">မြန်မာ / English ဇာတ်ညွှန်း၊ ပုံပြင်၊ Podcast Script အားလုံး ရပါသည်</span>
+            </div>
+          </div>
+
+          <!-- Quick Source Actions -->
+          <div class="director-quick-row">
+            <button id="dirImportEditorBtn" class="chip-btn" type="button" data-i18n="dirImportBtn">Editor ထဲက စာသားကို ယူသုံးမည်</button>
+            <button id="dirSampleStoryBtn" class="chip-btn" type="button" data-i18n="dirSampleBtn">နမူနာ ဇာတ်လမ်း</button>
+            <span id="directorCharCount" class="char-counter director-chars">0 စာလုံး</span>
+          </div>
+
+          <!-- Editable Raw Script Box -->
+          <textarea
+            id="directorScriptInput"
+            class="director-textarea"
+            placeholder="သို့မဟုတ် Script စာသားကို ဒီနေရာမှာ တိုက်ရိုက် Paste ချပြီး Analyze နှိပ်နိုင်ပါသည်..."
+          ></textarea>
+
+          <!-- Analyze CTA -->
+          <div class="director-analyze-row">
+            <button id="analyzeScriptBtn" class="btn btn-primary btn-full btn-tall" type="button">
+              <span id="analyzeScriptBtnText" data-i18n="dirAnalyzeBtn">✨ AI ဖြင့် ခွဲခြမ်းစိတ်ဖြာမည် (Analyze Script)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Analysis Results View (Appears after AI analysis) -->
+        <div id="directorResultsCard" class="card director-results hidden">
+          <div id="directorSummaryBanner" class="director-summary"></div>
+
+          <!-- Cast & Voice Assignment Row -->
+          <div class="director-block">
+            <div class="director-block-head">
+              <h3 class="block-title" data-i18n="dirCastTitle">ဇာတ်ကောင်များ နှင့် အသံသတ်မှတ်ချက် (Cast)</h3>
+              <span id="directorCastCount" class="count-badge">0</span>
+            </div>
+            <div id="directorCastGrid" class="cast-grid"></div>
+          </div>
+
+          <!-- Line-by-Line Script Timeline -->
+          <div class="director-block">
+            <div class="director-block-head">
+              <h3 class="block-title" data-i18n="dirTimelineTitle">စာကြောင်းအလိုက် Speaker နှင့် Tone ချိန်ညှိချက်</h3>
+              <span id="directorLineCount" class="count-badge">0</span>
+            </div>
+            <div id="directorTimeline" class="timeline-list"></div>
+            <button id="dirAddLineBtn" class="btn btn-outline btn-sm add-line-btn" type="button" data-i18n="dirAddLine">+ စာကြောင်းအသစ်ထည့်ရန်</button>
+          </div>
+
+          <!-- 1-Tap Generate Analyzed Script -->
+          <div class="director-gen-footer">
+            <button id="dirGenerateBtn" class="btn btn-primary btn-full btn-tall" type="button">
+              <span id="dirGenerateBtnText" data-i18n="dirGenBtn">🎙 ခွဲခြမ်းထားသည့်အတိုင်း အသံဖိုင်ထုတ်မည်</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: VOICES GALLERY ==================== -->
+      <section id="viewVoices" class="tab-view hidden" data-view="voices">
+        <div class="card gallery-card">
+          <div class="section-head gallery-head">
+            <div>
+              <h2 class="section-title" data-i18n="voiceTitle">🎙 အသံရွေးချယ်ရန် (18 Gemini Voices)</h2>
+              <p class="section-desc" data-i18n="voiceGalleryDesc">ကြိုက်နှစ်သက်ရာ အသံကို နားထောင်စမ်းသပ်ပြီး ၁ ချက်နှိပ်ရုံနဲ့ ရွေးချယ်နိုင်ပါတယ်။</p>
+            </div>
+            <div class="voice-filter-tabs">
+              <button class="filter-tab active" data-gender="all" type="button" data-i18n="filterAll">အားလုံး (18)</button>
+              <button class="filter-tab" data-gender="male" type="button" data-i18n="filterMale">အမျိုးသား</button>
+              <button class="filter-tab" data-gender="female" type="button" data-i18n="filterFemale">အမျိုးသမီး</button>
+            </div>
+          </div>
+
+          <div id="voiceGalleryGrid" class="voice-gallery-grid" role="radiogroup" aria-label="Voice Gallery"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: OFFLINE HISTORY ==================== -->
+      <section id="viewHistory" class="tab-view hidden" data-view="history">
+        <div class="card gallery-card">
+          <div class="section-head history-head">
+            <div class="history-title-wrap">
+              <h2 class="section-title" data-i18n="historyTitle">🕒 ထုတ်ထားပြီးသော အသံဖိုင်များ</h2>
+              <span id="historyCount" class="count-badge">0</span>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm hidden" type="button" data-i18n="clearHistoryBtn">အားလုံးဖျက်</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SHARED PROGRESS & ERROR ==================== -->
+      <div id="progressPanel" class="card progress-panel hidden">
+        <div class="progress-top">
+          <span id="progressLabel" class="progress-label">ပြင်ဆင်နေပါသည်...</span>
+          <span id="progressPercent" class="progress-percent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-sub">
+          <span id="progressDetail" class="progress-detail"></span>
+          <span id="progressTimer" class="progress-timer">00:00</span>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+      <!-- ==================== SHARED RESULT PLAYER CARD ==================== -->
       <section id="playerCard" class="card player-card hidden">
         <div class="player-top">
           <div class="player-meta">
@@ -272,7 +398,7 @@
 
         <audio id="audioEl" class="hidden"></audio>
 
-        <!-- Per-Chunk Editor inside collapsed <details> accordion -->
+        <!-- Per-Chunk Editor Accordion -->
         <details id="chunksDetails" class="chunks-accordion hidden">
           <summary class="chunks-summary">
             <span id="chunksSummaryText">အပိုင်းအလိုက် ပြင်ရန် / ပြန်ထုတ်ရန် (0 ပိုင်း)</span>
@@ -284,9 +410,33 @@
     </main>
   </div>
 
-  <!-- ===== API Key Modal ===== -->
+  <!-- Fixed Frosted-Glass Native Bottom Navigation Bar (Phone & Tablet < 900px) -->
+  <nav class="mobile-bottom-nav" role="tablist" aria-label="Mobile Navigation">
+    <button class="bnav-btn active" data-tab="studio" role="tab" aria-selected="true" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span data-i18n="navStudioShort">ဖန်တီးရန်</span>
+    </button>
+    <button class="bnav-btn" data-tab="director" role="tab" aria-selected="false" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M8 4v4M16 4v4"/></svg>
+      <span data-i18n="navDirectorShort">Script AI</span>
+    </button>
+    <button class="bnav-btn" data-tab="voices" role="tab" aria-selected="false" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+      <span data-i18n="navVoicesShort">အသံများ</span>
+    </button>
+    <button class="bnav-btn" data-tab="history" role="tab" aria-selected="false" type="button">
+      <span class="bnav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="historyBadgeMobile" class="bnav-badge hidden">0</span>
+      </span>
+      <span data-i18n="navHistoryShort">မှတ်တမ်း</span>
+    </button>
+  </nav>
+
+  <!-- ===== API Key Modal (Bottom Sheet on Mobile/Tablet < 768px) ===== -->
   <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
     <div class="modal-dialog">
+      <div class="sheet-handle" aria-hidden="true"></div>
       <div class="modal-header">
         <h2 id="apiModalTitle" class="modal-title" data-i18n="apiTitle">Google AI Studio API Key</h2>
         <button id="closeApiModalBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
@@ -299,7 +449,7 @@
           href="https://aistudio.google.com/apikey"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn btn-blue btn-full"
+          class="btn btn-blue btn-full btn-tall"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
@@ -335,53 +485,18 @@
         </ol>
       </div>
       <div class="modal-footer">
-        <button id="doneApiModalBtn" class="btn btn-primary" type="button" data-i18n="doneBtn">ပြီးပါပြီ</button>
+        <button id="doneApiModalBtn" class="btn btn-primary btn-full-mobile" type="button" data-i18n="doneBtn">ပြီးပါပြီ</button>
       </div>
     </div>
-  </div>
-
-  <!-- ===== Voice Picker Modal ===== -->
-  <div id="voiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-header">
-        <h2 id="voiceModalTitle" class="modal-title" data-i18n="voiceTitle">အသံရွေးချယ်ရန်</h2>
-        <button id="closeVoiceModalBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
-      </div>
-      <div class="modal-body">
-        <div class="voice-filter-tabs">
-          <button class="filter-tab active" data-gender="all" type="button" data-i18n="filterAll">အားလုံး (18)</button>
-          <button class="filter-tab" data-gender="male" type="button" data-i18n="filterMale">အမျိုးသား</button>
-          <button class="filter-tab" data-gender="female" type="button" data-i18n="filterFemale">အမျိုးသမီး</button>
-        </div>
-        <div id="voiceGrid" class="voice-grid" role="radiogroup" aria-label="Voice Selection"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== Offline History Slide-Over Drawer ===== -->
-  <div id="historyDrawerBackdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyDrawerTitle">
-    <aside class="drawer-panel">
-      <div class="drawer-header">
-        <div class="drawer-title-wrap">
-          <h2 id="historyDrawerTitle" class="modal-title" data-i18n="historyTitle">ထုတ်ထားပြီးသော အသံဖိုင်များ</h2>
-          <span id="historyCount" class="count-badge">0</span>
-        </div>
-        <div class="drawer-header-actions">
-          <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="clearHistoryBtn">အားလုံးဖျက်</button>
-          <button id="closeHistoryDrawerBtn" class="modal-close-btn" type="button" aria-label="Close">×</button>
-        </div>
-      </div>
-      <div id="historyList" class="drawer-body history-list"></div>
-    </aside>
   </div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-  <script src="audio-engine.js?v=20261224-3"></script>
-  <script src="storage-db.js?v=20261224-3"></script>
-  <script src="ai-features.js?v=20261224-3"></script>
-  <script src="app.js?v=20261224-3"></script>
+  <script src="audio-engine.js?v=20261224-4"></script>
+  <script src="storage-db.js?v=20261224-4"></script>
+  <script src="ai-features.js?v=20261224-4"></script>
+  <script src="app.js?v=20261224-4"></script>
 </body>
 </html>

@@ -1,32 +1,33 @@
 /**
- * Gemini TTS Studio — Minimalist Light Mode UI Integrator
- * Connects clean Apple/ElevenLabs-inspired studio UI with:
+ * Gemini TTS Studio — Native App-Shell + AI Script Director
+ * Connects Mobile/Tablet/Desktop Dark Studio UI with:
  * window.AudioEngine, window.HistoryDB, and window.AIFeatures.
  */
 
 // ===== Voice Catalog (18 Gemini Prebuilt Voices) =====
 const VOICES = [
-  { id: 'Puck',       gender: 'male',   my: 'သွက်လက်တက်ကြွ · ပုံပြောသံ',     en: 'Upbeat, energetic storyteller' },
-  { id: 'Charon',     gender: 'male',   my: 'တည်ငြိမ်နက်ရှိုင်း · ဗဟုသုတ',    en: 'Deep, calm, informative' },
-  { id: 'Fenrir',     gender: 'male',   my: 'အားမာန်ပါ · စိတ်လှုပ်ရှားဖွယ်',   en: 'Bold, excitable, dramatic' },
-  { id: 'Orus',       gender: 'male',   my: 'ခိုင်မာလေးနက် · မှတ်တမ်းသံ',     en: 'Firm, authoritative narrator' },
-  { id: 'Enceladus',  gender: 'male',   my: 'နူးညံ့သိမ်မွေ့ · ရုပ်ရှင်ဆန်',    en: 'Soft, breathy, cinematic' },
-  { id: 'Iapetus',    gender: 'male',   my: 'ကြည်လင်ပြတ်သား · ရှင်းလင်း',    en: 'Clear, crisp delivery' },
-  { id: 'Umbriel',    gender: 'male',   my: 'ဖော်ရွေနွေးထွေး · အေးဆေး',      en: 'Easy-going, warm tone' },
-  { id: 'Algieba',    gender: 'male',   my: 'ချောမွေ့ညက်ညော · ပရော်ဖက်ရှင်နယ်', en: 'Smooth, polished voice' },
-  { id: 'Algenib',    gender: 'male',   my: 'ရင့်ကျက်တည်ကြည် · ဩဇာရှိ',       en: 'Gravelly, mature authority' },
-  { id: 'Kore',       gender: 'female', my: 'ကြည်လင်ခိုင်မာ · ယုံကြည်မှုရှိ',   en: 'Firm, clear, confident' },
-  { id: 'Aoede',      gender: 'female', my: 'သဘာဝကျကျ · ဖော်ရွေသွက်လက်',     en: 'Breezy, friendly, natural' },
-  { id: 'Zephyr',     gender: 'female', my: 'တောက်ပရွှင်လန်း · လန်းဆန်း',     en: 'Bright, lively, cheerful' },
-  { id: 'Leda',       gender: 'female', my: 'နုပျိုသွက်လက် · ခံစားချက်ပါ',     en: 'Youthful, expressive' },
-  { id: 'Callirrhoe', gender: 'female', my: 'အေးဆေးညင်သာ · နားဝင်ချို',       en: 'Easy-going, gentle' },
-  { id: 'Autonoe',    gender: 'female', my: 'နွေးထွေးတောက်ပ · ကြည်လင်',       en: 'Bright, warm presence' },
-  { id: 'Despina',    gender: 'female', my: 'ညက်ညောနားဝင်ချို · ငြိမ်းချမ်း',   en: 'Smooth, soothing tone' },
-  { id: 'Erinome',    gender: 'female', my: 'သတင်းကြေညာသံ · ပြတ်သား',       en: 'Clear, broadcast anchor' },
-  { id: 'Sulafat',    gender: 'female', my: 'ပုံပြောသံ · နွေးထွေးစွဲဆောင်',    en: 'Warm, engaging narrator' },
+  { id: 'Puck',       gender: 'male',   grad: 'linear-gradient(135deg,#6366f1,#3b82f6)', my: 'သွက်လက်တက်ကြွ · ပုံပြောသံ',     en: 'Upbeat, energetic storyteller' },
+  { id: 'Charon',     gender: 'male',   grad: 'linear-gradient(135deg,#334155,#1e293b)', my: 'တည်ငြိမ်နက်ရှိုင်း · ဗဟုသုတ',    en: 'Deep, calm, informative' },
+  { id: 'Fenrir',     gender: 'male',   grad: 'linear-gradient(135deg,#f97316,#dc2626)', my: 'အားမာန်ပါ · စိတ်လှုပ်ရှားဖွယ်',   en: 'Bold, excitable, dramatic' },
+  { id: 'Orus',       gender: 'male',   grad: 'linear-gradient(135deg,#0f766e,#0d9488)', my: 'ခိုင်မာလေးနက် · မှတ်တမ်းသံ',     en: 'Firm, authoritative narrator' },
+  { id: 'Enceladus',  gender: 'male',   grad: 'linear-gradient(135deg,#0284c7,#38bdf8)', my: 'နူးညံ့သိမ်မွေ့ · ရုပ်ရှင်ဆန်',    en: 'Soft, breathy, cinematic' },
+  { id: 'Iapetus',    gender: 'male',   grad: 'linear-gradient(135deg,#4f46e5,#7c3aed)', my: 'ကြည်လင်ပြတ်သား · ရှင်းလင်း',    en: 'Clear, crisp delivery' },
+  { id: 'Umbriel',    gender: 'male',   grad: 'linear-gradient(135deg,#d97706,#f59e0b)', my: 'ဖော်ရွေနွေးထွေး · အေးဆေး',      en: 'Easy-going, warm tone' },
+  { id: 'Algieba',    gender: 'male',   grad: 'linear-gradient(135deg,#059669,#10b981)', my: 'ချောမွေ့ညက်ညော · ပရော်ဖက်ရှင်နယ်', en: 'Smooth, polished voice' },
+  { id: 'Algenib',    gender: 'male',   grad: 'linear-gradient(135deg,#475569,#64748b)', my: 'ရင့်ကျက်တည်ကြည် · ဩဇာရှိ',       en: 'Gravelly, mature authority' },
+  { id: 'Kore',       gender: 'female', grad: 'linear-gradient(135deg,#ec4899,#8b5cf6)', my: 'ကြည်လင်ခိုင်မာ · ယုံကြည်မှုရှိ',   en: 'Firm, clear, confident' },
+  { id: 'Aoede',      gender: 'female', grad: 'linear-gradient(135deg,#14b8a6,#06b6d4)', my: 'သဘာဝကျကျ · ဖော်ရွေသွက်လက်',     en: 'Breezy, friendly, natural' },
+  { id: 'Zephyr',     gender: 'female', grad: 'linear-gradient(135deg,#f59e0b,#ec4899)', my: 'တောက်ပရွှင်လန်း · လန်းဆန်း',     en: 'Bright, lively, cheerful' },
+  { id: 'Leda',       gender: 'female', grad: 'linear-gradient(135deg,#a855f7,#ec4899)', my: 'နုပျိုသွက်လက် · ခံစားချက်ပါ',     en: 'Youthful, expressive' },
+  { id: 'Callirrhoe', gender: 'female', grad: 'linear-gradient(135deg,#0ea5e9,#6366f1)', my: 'အေးဆေးညင်သာ · နားဝင်ချို',       en: 'Easy-going, gentle' },
+  { id: 'Autonoe',    gender: 'female', grad: 'linear-gradient(135deg,#f43f5e,#fb7185)', my: 'နွေးထွေးတောက်ပ · ကြည်လင်',       en: 'Bright, warm presence' },
+  { id: 'Despina',    gender: 'female', grad: 'linear-gradient(135deg,#10b981,#34d399)', my: 'ညက်ညောနားဝင်ချို · ငြိမ်းချမ်း',   en: 'Smooth, soothing tone' },
+  { id: 'Erinome',    gender: 'female', grad: 'linear-gradient(135deg,#2563eb,#06b6d4)', my: 'သတင်းကြေညာသံ · ပြတ်သား',       en: 'Clear, broadcast anchor' },
+  { id: 'Sulafat',    gender: 'female', grad: 'linear-gradient(135deg,#8b5cf6,#6366f1)', my: 'ပုံပြောသံ · နွေးထွေးစွဲဆောင်',    en: 'Warm, engaging narrator' },
 ];
 
 const DEFAULT_DIALOGUE_VOICES = ['Puck', 'Kore', 'Charon', 'Aoede', 'Fenrir', 'Zephyr', 'Orus', 'Sulafat'];
+const SPEAKER_COLORS = ['#818cf8', '#f472b6', '#34d399', '#fbbf24', '#38bdf8', '#fb7185'];
 
 const STYLE_PROMPTS = {
   natural: 'Speak naturally, clearly, and expressively at a comfortable conversational pace.',
@@ -37,12 +38,30 @@ const STYLE_PROMPTS = {
   dramatic: 'Cinematic, suspenseful, emotionally rich dramatic narration with weight and presence.',
 };
 
+const TONE_PRESETS = [
+  { id: 'natural',  my: 'သဘာဝ',       en: 'Natural',  style: 'Natural, clear conversational delivery' },
+  { id: 'excited',  my: 'တက်ကြွစွာ',   en: 'Excited',  style: 'Excited, energetic, enthusiastic delivery' },
+  { id: 'calm',     my: 'တည်ငြိမ်စွာ',  en: 'Calm',     style: 'Calm, warm, soothing, steady delivery' },
+  { id: 'angry',    my: 'စိတ်ဆိုးမာန်ဆိုး', en: 'Angry', style: 'Angry, intense, firm shouting tone' },
+  { id: 'whisper',  my: 'တိုးတိုးလေး',   en: 'Whisper',  style: 'Soft, hushed, secretive whisper' },
+  { id: 'comedy',   my: 'ဟာသဆန်ဆန်',   en: 'Comedy',   style: 'Playful, witty, comedic timing' },
+  { id: 'sad',      my: 'ဝမ်းနည်းစွာ',  en: 'Sad',      style: 'Emotional, somber, melancholic tone' },
+  { id: 'dramatic', my: 'ရုပ်ရှင်ဆန်ဆန်', en: 'Dramatic', style: 'Suspenseful, cinematic, dramatic narration' },
+];
+
 // ===== Translations (Burmese Default + English) =====
 const I18N = {
   my: {
+    navStudio: 'ဖန်တီးရန်',
+    navDirector: 'Script ခွဲခြမ်းစိတ်ဖြာ',
+    navVoices: 'အသံများ',
+    navHistory: 'မှတ်တမ်း',
+    navStudioShort: 'ဖန်တီးရန်',
+    navDirectorShort: 'Script AI',
+    navVoicesShort: 'အသံများ',
+    navHistoryShort: 'မှတ်တမ်း',
     apiKeyShort: 'API Key',
     apiConnectedShort: 'ချိတ်ပြီး',
-    historyShort: 'History',
     apiNoticeText: 'API Key မထည့်ရသေးပါ',
     apiNoticeBtn: 'API Key ချိတ်ဆက်ရန် →',
     apiTitle: 'Google AI Studio API Key',
@@ -90,11 +109,25 @@ const I18N = {
     chunkPlay: 'နားထောင်',
     chunkRegen: 'ပြန်ထုတ်',
     chunkRegening: 'ထုတ်နေ...',
-    voiceTitle: 'အသံရွေးချယ်ရန်',
+    dirTitle: '🎬 AI Script Director (စာသားခွဲခြမ်းစိတ်ဖြာရန်)',
+    dirDesc: 'Script ဖိုင်တင်လိုက်ရုံနဲ့ AI က ဇာတ်ကောင်များ၊ အသံများနှင့် စိတ်ခံစားချက် လေယူလေသိမ်း (Tone) များကို အလိုအလျောက် ခွဲခြားသတ်မှတ်ပေးပါမယ်။',
+    dirDropTitle: 'Script ဖိုင် (.txt, .md, .srt) ကို ဒီမှာ နှိပ်တင်ပါ သို့မဟုတ် ဆွဲထည့်ပါ',
+    dirDropSub: 'မြန်မာ / English ဇာတ်ညွှန်း၊ ပုံပြင်၊ Podcast Script အားလုံး ရပါသည်',
+    dirImportBtn: 'Editor ထဲက စာသားကို ယူသုံးမည်',
+    dirSampleBtn: 'နမူနာ ဇာတ်လမ်း',
+    dirAnalyzeBtn: '✨ AI ဖြင့် ခွဲခြမ်းစိတ်ဖြာမည် (Analyze Script)',
+    dirAnalyzing: '✨ AI ခွဲခြမ်းစိတ်ဖြာနေပါသည်...',
+    dirCastTitle: 'ဇာတ်ကောင်များ နှင့် အသံသတ်မှတ်ချက် (Cast)',
+    dirTimelineTitle: 'စာကြောင်းအလိုက် Speaker နှင့် Tone ချိန်ညှိချက်',
+    dirAddLine: '+ စာကြောင်းအသစ်ထည့်ရန်',
+    dirGenBtn: '🎙 ခွဲခြမ်းထားသည့်အတိုင်း အသံဖိုင်ထုတ်မည်',
+    voiceTitle: '🎙 အသံရွေးချယ်ရန် (18 Gemini Voices)',
+    voiceGalleryDesc: 'ကြိုက်နှစ်သက်ရာ အသံကို နားထောင်စမ်းသပ်ပြီး ၁ ချက်နှိပ်ရုံနဲ့ ရွေးချယ်နိုင်ပါတယ်။',
+    voicePreviewBtn: '▶ စမ်းရန်',
     filterAll: 'အားလုံး (18)',
     filterMale: 'အမျိုးသား',
     filterFemale: 'အမျိုးသမီး',
-    historyTitle: 'ထုတ်ထားပြီးသော အသံဖိုင်များ',
+    historyTitle: '🕒 ထုတ်ထားပြီးသော အသံဖိုင်များ',
     clearHistoryBtn: 'အားလုံးဖျက်',
     historyEmpty: 'သိမ်းထားသော အသံဖိုင် မရှိသေးပါ။',
     toastKeySaved: 'API Key သိမ်းဆည်းပြီးပါပြီ!',
@@ -102,6 +135,8 @@ const I18N = {
     toastPasteFail: 'Clipboard မှ Paste မလုပ်နိုင်ပါ — Ctrl+V / Cmd+V ဖြင့် ထည့်ပေးပါ',
     toastAiDone: 'AI ဖြင့် စာသားပြုပြင်ပြီးပါပြီ!',
     toastUndoDone: 'မူလစာသားသို့ ပြန်ပြောင်းပြီးပါပြီ',
+    toastAnalyzeDone: 'AI ခွဲခြမ်းစိတ်ဖြာပြီးပါပြီ! အသံနှင့် Tone များကို စိတ်ကြိုက်ပြင်ပြီး ထုတ်နိုင်ပါပြီ။',
+    toastVoiceSelected: (v) => `${v} အသံကို ရွေးချယ်ပြီးပါပြီ`,
     toastMp3Ready: 'MP3 ဖိုင် Download ဆွဲပြီးပါပြီ!',
     toastSrtReady: 'Subtitle (.srt) Download ဆွဲပြီးပါပြီ!',
     toastChunkUpdated: 'အပိုင်း ပြန်ထုတ်ပြီး ပေါင်းစပ်ပြီးပါပြီ!',
@@ -109,9 +144,16 @@ const I18N = {
     returningHint: 'Google AI Studio မှ Key Copy ကူးပြီးပြီဆိုရင် Paste ခလုတ်ကို နှိပ်လိုက်ပါ!',
   },
   en: {
+    navStudio: 'Studio',
+    navDirector: 'Script AI Director',
+    navVoices: 'Voices',
+    navHistory: 'History',
+    navStudioShort: 'Studio',
+    navDirectorShort: 'Script AI',
+    navVoicesShort: 'Voices',
+    navHistoryShort: 'History',
     apiKeyShort: 'API Key',
     apiConnectedShort: 'Connected',
-    historyShort: 'History',
     apiNoticeText: 'API Key not connected yet',
     apiNoticeBtn: 'Connect API Key →',
     apiTitle: 'Google AI Studio API Key',
@@ -159,11 +201,25 @@ const I18N = {
     chunkPlay: 'Play',
     chunkRegen: 'Re-generate',
     chunkRegening: 'Working...',
-    voiceTitle: 'Choose Voice',
+    dirTitle: '🎬 AI Script Director',
+    dirDesc: 'Upload or paste any script — AI automatically detects characters, assigns ideal voices, and directs line-by-line emotional tones.',
+    dirDropTitle: 'Tap to upload or drop a Script File (.txt, .md, .srt)',
+    dirDropSub: 'Works with Burmese, English, stories, dramas, and podcasts',
+    dirImportBtn: 'Import from Studio Editor',
+    dirSampleBtn: 'Sample Story',
+    dirAnalyzeBtn: '✨ Analyze Script with AI',
+    dirAnalyzing: '✨ Analyzing script...',
+    dirCastTitle: 'Cast & Voice Assignment',
+    dirTimelineTitle: 'Line-by-Line Speaker & Tone Timeline',
+    dirAddLine: '+ Add Line',
+    dirGenBtn: '🎙 Generate Full Audio from Timeline',
+    voiceTitle: '🎙 Voice Gallery (18 Gemini Voices)',
+    voiceGalleryDesc: 'Preview any voice and tap a card to select it for Studio.',
+    voicePreviewBtn: '▶ Test',
     filterAll: 'All (18)',
     filterMale: 'Male',
     filterFemale: 'Female',
-    historyTitle: 'Saved Audio History',
+    historyTitle: '🕒 Saved Audio History',
     clearHistoryBtn: 'Clear All',
     historyEmpty: 'No saved audio yet.',
     toastKeySaved: 'API Key saved!',
@@ -171,6 +227,8 @@ const I18N = {
     toastPasteFail: 'Clipboard blocked — press Ctrl+V / Cmd+V in the box',
     toastAiDone: 'Script updated with AI!',
     toastUndoDone: 'Previous script restored',
+    toastAnalyzeDone: 'Script analyzed! Adjust voices/tones or generate now.',
+    toastVoiceSelected: (v) => `Selected ${v} voice`,
     toastMp3Ready: 'MP3 downloaded!',
     toastSrtReady: 'Subtitle (.srt) downloaded!',
     toastChunkUpdated: 'Chunk re-generated and re-stitched!',
@@ -182,25 +240,43 @@ const I18N = {
 const SAMPLE_TEXTS = {
   my: `မင်္ဂလာပါ! Gemini TTS Studio မှ ကြိုဆိုပါတယ်။
 
-ဒီနေရာမှာ စာလုံးရေ ဘယ်လောက်ပဲ ထည့်ထည့် အလိုအလျောက် အပိုင်းခွဲပြီး ကြည်လင်ပြတ်သားတဲ့ အသံဖိုင် တစ်ဖိုင်တည်းအဖြစ် ပြန်ပေါင်းထုတ်ပေးနိုင်ပါတယ်။ ကြိုက်နှစ်သက်ရာ အသံကို ရွေးချယ်ပြီး WAV၊ MP3 နဲ့ SRT စာတန်းထိုးတွေပါ ချက်ချင်း Download ဆွဲလို့ရပါပြီ။`,
+ဒီနေရာမှာ စာလုံးရေ ဘယ်လောက်ပဲ ထည့်ထည့် အလိုအလျောက် အပိုင်းခွဲပြီး ကြည်လင်ပြတ်သားတဲ့ အသံဖိုင် တစ်ဖိုင်တည်းအဖြစ် ပြန်ပေါင်းထုတ်ပေးနိုင်ပါတယ်။ WAV၊ MP3 နဲ့ SRT စာတန်းထိုးတွေပါ ချက်ချင်း Download ဆွဲလို့ရပါပြီ။`,
   en: `Welcome to Gemini TTS Studio!
 
-Paste a single sentence or an entire ten-thousand-word script. It automatically splits your text at natural boundaries, synthesizes every part with studio polish, and exports WAV, MP3, and synced SRT subtitles in one click.`,
+Paste any script — it automatically splits at natural sentence boundaries, applies Studio Mic Polish, and exports WAV, MP3, and synced SRT subtitles in one click.`,
 };
 
 const SAMPLE_DIALOGUES = {
   my: `Host: မင်္ဂလာပါ! ဒီနေ့ Podcast အစီအစဉ်ကနေ ကြိုဆိုပါတယ်။
 Guest: မင်္ဂလာပါဗျာ၊ ဒီနေ့ ဘယ်အကြောင်းအရာကို ဆွေးနွေးကြမှာလဲ။
 Host: AI အသံနည်းပညာတွေ ဘယ်လောက်တောင် သဘာဝကျလာပြီလဲဆိုတာ ပြောပြပေးချင်ပါတယ်။
-Guest: တကယ်ကို အံ့ဩစရာပါပဲ! အခုဆိုရင် စကားပြောခန်းတွေကိုပါ တိုက်ရိုက် အသံထုတ်နိုင်နေပြီနော်။`,
+Guest: တကယ်ကို အံ့ဩစရာပါပဲ! စကားပြောခန်းတွေကိုပါ တိုက်ရိုက် အသံထုတ်နိုင်နေပြီနော်။`,
   en: `Host: Welcome back to Tech Pulse! Today we have a special demo.
 Guest: Thanks for having me! Are we testing live multi-speaker AI voices?
 Host: Yes! Each speaker automatically gets their own studio-polished voice.
 Guest: And it exports MP3 and SRT subtitles in one click. That is awesome!`,
 };
 
+const SAMPLE_DIRECTOR_STORIES = {
+  my: `ညသန်းခေါင်အချိန် ရန်ကုန်မြို့ရဲ့ မိုးရွာနေတဲ့ လမ်းမကြီးပေါ်မှာ မောင်မောင်တစ်ယောက် ထီးမပါဘဲ ပြေးလာနေတယ်။
+
+"ဟေ့! မောင်မောင်၊ ဒီလောက်မိုးသည်းနေတာ ဘယ်ကိုပြေးနေတာလဲ!" လို့ သူငယ်ချင်း ကိုကျော်က လမ်းထောင့်ကနေ အော်မေးလိုက်တယ်။
+
+မောင်မောင်က အသက်ကို မနည်းရှူရင်း တိုးတိုးလေး ပြန်ဖြေတယ်။ "ရှူး... တိုးတိုးပြောပါကွာ။ ငါ့ဖုန်းထဲမှာ အရမ်းအရေးကြီးတဲ့ လျှို့ဝှက်ချက်တစ်ခု တွေ့ထားလို့!"
+
+"ဟာ... တကယ်ကြီးလား! ဘာများလဲ၊ မြန်မြန်ပြောစမ်းပါဦး!" လို့ ကိုကျော်က စိတ်လှုပ်ရှားစွာ မေးလိုက်ပါတော့တယ်။`,
+  en: `Rain poured heavily across the quiet midnight street as Alex sprinted toward the glowing coffee shop.
+
+"Hey! Alex! Are you crazy running out here without an umbrella?" shouted Maya from the doorway.
+
+Alex caught his breath and leaned in, whispering nervously. "Shh... keep your voice down. I just decoded the final message from the satellite."
+
+Maya's eyes went wide with excitement. "Wait—no way! Tell me everything right now!"`,
+};
+
 // ===== App State =====
 const state = {
+  activeTab: 'studio', // 'studio' | 'director' | 'voices' | 'history'
   lang: localStorage.getItem('gtts_lang') || 'my',
   apiKey: localStorage.getItem('gtts_api_key') || '',
   selectedVoice: localStorage.getItem('gtts_voice') || 'Puck',
@@ -211,10 +287,15 @@ const state = {
   detectedSpeakers: [],
   undoText: null,
   isAiTransforming: false,
+  isAnalyzing: false,
   isGenerating: false,
   abortController: null,
   wentToStudio: false,
 
+  // AI Script Director state
+  directorAnalysis: null, // { summary, cast: [{ speaker, voice, role }], lines: [{ speaker, emotion, style, text }] }
+
+  // Active player state
   currentWavBlob: null,
   currentWavUrl: null,
   currentSrtText: '',
@@ -237,13 +318,18 @@ const $ = (id) => document.getElementById(id);
 const els = {
   apiKeyOpenBtn: $('apiKeyOpenBtn'),
   apiStatusText: $('apiStatusText'),
-  historyOpenBtn: $('historyOpenBtn'),
-  historyBadge: $('historyBadge'),
   langMy: $('langMy'),
   langEn: $('langEn'),
+  historyBadgeDesktop: $('historyBadgeDesktop'),
+  historyBadgeMobile: $('historyBadgeMobile'),
 
   apiNoticeBar: $('apiNoticeBar'),
   apiNoticeConnectBtn: $('apiNoticeConnectBtn'),
+
+  viewStudio: $('viewStudio'),
+  viewDirector: $('viewDirector'),
+  viewVoices: $('viewVoices'),
+  viewHistory: $('viewHistory'),
 
   modeSingleBtn: $('modeSingleBtn'),
   modeDialogueBtn: $('modeDialogueBtn'),
@@ -273,7 +359,7 @@ const els = {
   chunkSizeSelect: $('chunkSizeSelect'),
   pauseMsSelect: $('pauseMsSelect'),
 
-  openVoiceModalBtn: $('openVoiceModalBtn'),
+  openVoicesTabBtn: $('openVoicesTabBtn'),
   selectedVoiceLabel: $('selectedVoiceLabel'),
   previewVoiceBtn: $('previewVoiceBtn'),
   stylePresetSelect: $('stylePresetSelect'),
@@ -284,6 +370,33 @@ const els = {
   generateBtn: $('generateBtn'),
   generateBtnText: $('generateBtnText'),
 
+  // Director elements
+  directorDropzone: $('directorDropzone'),
+  directorFileInput: $('directorFileInput'),
+  directorFileMeta: $('directorFileMeta'),
+  dirImportEditorBtn: $('dirImportEditorBtn'),
+  dirSampleStoryBtn: $('dirSampleStoryBtn'),
+  directorCharCount: $('directorCharCount'),
+  directorScriptInput: $('directorScriptInput'),
+  analyzeScriptBtn: $('analyzeScriptBtn'),
+  analyzeScriptBtnText: $('analyzeScriptBtnText'),
+  directorResultsCard: $('directorResultsCard'),
+  directorSummaryBanner: $('directorSummaryBanner'),
+  directorCastCount: $('directorCastCount'),
+  directorCastGrid: $('directorCastGrid'),
+  directorLineCount: $('directorLineCount'),
+  directorTimeline: $('directorTimeline'),
+  dirAddLineBtn: $('dirAddLineBtn'),
+  dirGenerateBtn: $('dirGenerateBtn'),
+  dirGenerateBtnText: $('dirGenerateBtnText'),
+
+  // Voices Gallery & History
+  voiceGalleryGrid: $('voiceGalleryGrid'),
+  historyCount: $('historyCount'),
+  clearHistoryBtn: $('clearHistoryBtn'),
+  historyList: $('historyList'),
+
+  // Shared Progress, Error & Player
   progressPanel: $('progressPanel'),
   progressLabel: $('progressLabel'),
   progressPercent: $('progressPercent'),
@@ -313,7 +426,7 @@ const els = {
   chunksSummaryText: $('chunksSummaryText'),
   chunksList: $('chunksList'),
 
-  // Modals & Drawer
+  // API Modal
   apiModal: $('apiModal'),
   closeApiModalBtn: $('closeApiModalBtn'),
   doneApiModalBtn: $('doneApiModalBtn'),
@@ -323,16 +436,6 @@ const els = {
   pasteKeyBtn: $('pasteKeyBtn'),
   clearKeyBtn: $('clearKeyBtn'),
   apiHintMsg: $('apiHintMsg'),
-
-  voiceModal: $('voiceModal'),
-  closeVoiceModalBtn: $('closeVoiceModalBtn'),
-  voiceGrid: $('voiceGrid'),
-
-  historyDrawerBackdrop: $('historyDrawerBackdrop'),
-  closeHistoryDrawerBtn: $('closeHistoryDrawerBtn'),
-  clearHistoryBtn: $('clearHistoryBtn'),
-  historyCount: $('historyCount'),
-  historyList: $('historyList'),
 
   toast: $('toast'),
 };
@@ -347,7 +450,7 @@ function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3000);
+  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 3200);
 }
 
 function showError(msg) {
@@ -404,7 +507,32 @@ function getSelectedStylePrompt() {
   return STYLE_PROMPTS[preset] || STYLE_PROMPTS.natural;
 }
 
-// ===== Modals & Drawer Controls =====
+// ===== Navigation Tabs (Desktop Top + Mobile/Tablet Bottom Nav) =====
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  const views = {
+    studio: els.viewStudio,
+    director: els.viewDirector,
+    voices: els.viewVoices,
+    history: els.viewHistory,
+  };
+
+  Object.entries(views).forEach(([key, el]) => {
+    el.classList.toggle('hidden', key !== tabName);
+  });
+
+  document.querySelectorAll('.nav-pill[data-tab], .bnav-btn[data-tab]').forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  if (tabName === 'voices') renderVoiceGallery();
+  if (tabName === 'history') renderHistory();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== API Modal =====
 function openApiModal() {
   els.apiModal.classList.remove('hidden');
   setTimeout(() => els.apiKeyInput.focus(), 40);
@@ -412,24 +540,6 @@ function openApiModal() {
 
 function closeApiModal() {
   els.apiModal.classList.add('hidden');
-}
-
-function openVoiceModal() {
-  renderVoices();
-  els.voiceModal.classList.remove('hidden');
-}
-
-function closeVoiceModal() {
-  els.voiceModal.classList.add('hidden');
-}
-
-function openHistoryDrawer() {
-  renderHistory();
-  els.historyDrawerBackdrop.classList.remove('hidden');
-}
-
-function closeHistoryDrawer() {
-  els.historyDrawerBackdrop.classList.add('hidden');
 }
 
 function closeAiDropdown() {
@@ -446,7 +556,7 @@ function requireApiKey() {
   return apiKey;
 }
 
-// ===== Mode & Speaker Mapping =====
+// ===== Studio Mode & Speaker Mapping =====
 function setMode(mode) {
   state.mode = mode === 'dialogue' ? 'dialogue' : 'single';
   localStorage.setItem('gtts_mode', state.mode);
@@ -479,16 +589,13 @@ function updateTextPlaceholder() {
 
 function refreshSpeakerMapping() {
   if (!window.AIFeatures) return;
-  const text = els.textInput.value;
-  const parsed = window.AIFeatures.parseDialogueTurns(text);
+  const parsed = window.AIFeatures.parseDialogueTurns(els.textInput.value);
   state.detectedSpeakers = parsed.speakers || [];
-
   state.detectedSpeakers.forEach((spk, idx) => {
     if (!state.speakerVoiceMap[spk]) {
       state.speakerVoiceMap[spk] = DEFAULT_DIALOGUE_VOICES[idx % DEFAULT_DIALOGUE_VOICES.length];
     }
   });
-
   renderSpeakerMapping();
 }
 
@@ -518,7 +625,6 @@ function renderSpeakerMapping() {
     const select = document.createElement('select');
     select.className = 'speaker-voice-select';
     select.setAttribute('aria-label', `Voice for ${spk}`);
-
     for (const v of VOICES) {
       const opt = document.createElement('option');
       opt.value = v.id;
@@ -526,19 +632,16 @@ function renderSpeakerMapping() {
       if (state.speakerVoiceMap[spk] === v.id) opt.selected = true;
       select.appendChild(opt);
     }
-
     select.addEventListener('change', () => {
       state.speakerVoiceMap[spk] = select.value;
     });
 
-    chip.appendChild(nameSpan);
-    chip.appendChild(arrow);
-    chip.appendChild(select);
+    chip.append(nameSpan, arrow, select);
     els.speakerMappingList.appendChild(chip);
   }
 }
 
-// ===== AI Script Tools =====
+// ===== AI Script Cleaner & Translator =====
 function updateUndoButtons() {
   const hasUndo = state.undoText !== null;
   els.aiUndoInlineBtn.classList.toggle('hidden', !hasUndo);
@@ -569,10 +672,6 @@ async function runAiScriptTool(mode) {
     els.textInput.focus();
     return;
   }
-  if (!window.AIFeatures || typeof window.AIFeatures.transformScript !== 'function') {
-    showError('AI Features module not loaded.');
-    return;
-  }
 
   state.isAiTransforming = true;
   els.aiMenuBtn.disabled = true;
@@ -580,17 +679,11 @@ async function runAiScriptTool(mode) {
 
   try {
     const prevText = els.textInput.value;
-    const transformed = await window.AIFeatures.transformScript({
-      apiKey,
-      text,
-      mode,
-    });
-
+    const transformed = await window.AIFeatures.transformScript({ apiKey, text, mode });
     if (transformed && transformed.trim()) {
       state.undoText = prevText;
       els.textInput.value = transformed.trim();
       updateUndoButtons();
-
       if (mode === 'dialogue' && state.mode !== 'dialogue') {
         setMode('dialogue');
       } else {
@@ -608,7 +701,258 @@ async function runAiScriptTool(mode) {
   }
 }
 
-// ===== UI Rendering =====
+// ===== AI Script Director =====
+function updateDirectorCharCount() {
+  const len = els.directorScriptInput.value.length;
+  els.directorCharCount.textContent = `${len.toLocaleString()} ${t('charsUnit')}`;
+}
+
+async function loadDirectorFile(file) {
+  if (!file) return;
+  const content = await file.text();
+  els.directorScriptInput.value = content;
+  els.directorFileMeta.textContent = `${file.name} · ${content.length.toLocaleString()} ${t('charsUnit')}`;
+  updateDirectorCharCount();
+}
+
+function getSpeakerColor(speakerName) {
+  if (!state.directorAnalysis || !state.directorAnalysis.cast) return SPEAKER_COLORS[0];
+  const idx = state.directorAnalysis.cast.findIndex((c) => c.speaker === speakerName);
+  return SPEAKER_COLORS[(idx >= 0 ? idx : 0) % SPEAKER_COLORS.length];
+}
+
+async function runAnalyzeScript() {
+  showError('');
+  const apiKey = requireApiKey();
+  if (!apiKey) return;
+
+  const text = els.directorScriptInput.value.trim();
+  if (!text) {
+    showError(t('errNoText'));
+    els.directorScriptInput.focus();
+    return;
+  }
+
+  if (!window.AIFeatures || typeof window.AIFeatures.analyzeScript !== 'function') {
+    showError('AI Script Director module not loaded.');
+    return;
+  }
+
+  state.isAnalyzing = true;
+  els.analyzeScriptBtn.disabled = true;
+  els.analyzeScriptBtnText.textContent = t('dirAnalyzing');
+
+  try {
+    const result = await window.AIFeatures.analyzeScript({
+      apiKey,
+      text,
+      lang: state.lang,
+    });
+    state.directorAnalysis = result;
+    renderDirectorResults();
+    showToast(t('toastAnalyzeDone'));
+    els.directorResultsCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    showError(err.message || String(err));
+  } finally {
+    state.isAnalyzing = false;
+    els.analyzeScriptBtn.disabled = false;
+    els.analyzeScriptBtnText.textContent = t('dirAnalyzeBtn');
+  }
+}
+
+function renderDirectorResults() {
+  const data = state.directorAnalysis;
+  if (!data || !Array.isArray(data.lines)) {
+    els.directorResultsCard.classList.add('hidden');
+    return;
+  }
+
+  els.directorResultsCard.classList.remove('hidden');
+  els.directorSummaryBanner.textContent = data.summary || '';
+  els.directorSummaryBanner.classList.toggle('hidden', !data.summary);
+
+  // Cast cards
+  els.directorCastCount.textContent = String(data.cast.length);
+  els.directorCastGrid.innerHTML = '';
+  data.cast.forEach((member, idx) => {
+    const color = SPEAKER_COLORS[idx % SPEAKER_COLORS.length];
+    const card = document.createElement('div');
+    card.className = 'cast-card';
+    card.style.setProperty('--spk-color', color);
+
+    const top = document.createElement('div');
+    top.className = 'cast-card-top';
+    top.innerHTML = `
+      <span class="cast-name" title="${escapeHtml(member.speaker)}">${escapeHtml(member.speaker)}</span>
+      <span class="cast-role">${escapeHtml(member.role || 'Speaker')}</span>
+    `;
+
+    const select = document.createElement('select');
+    select.className = 'clean-select';
+    select.setAttribute('aria-label', `Voice for ${member.speaker}`);
+    for (const v of VOICES) {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      const g = v.gender === 'male' ? (state.lang === 'my' ? 'ကျား' : 'M') : (state.lang === 'my' ? 'မ' : 'F');
+      opt.textContent = `${v.id} (${g})`;
+      if (member.voice === v.id) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener('change', () => {
+      member.voice = select.value;
+    });
+
+    card.append(top, select);
+    els.directorCastGrid.appendChild(card);
+  });
+
+  // Timeline lines
+  els.directorLineCount.textContent = String(data.lines.length);
+  els.directorTimeline.innerHTML = '';
+  data.lines.forEach((line, idx) => {
+    const color = getSpeakerColor(line.speaker);
+    const card = document.createElement('div');
+    card.className = 'line-card';
+    card.style.setProperty('--spk-color', color);
+
+    const top = document.createElement('div');
+    top.className = 'line-card-top';
+
+    const num = document.createElement('span');
+    num.className = 'line-num';
+    num.textContent = `#${idx + 1}`;
+
+    const spkSel = document.createElement('select');
+    spkSel.className = 'line-speaker-select';
+    data.cast.forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.speaker;
+      opt.textContent = c.speaker;
+      if (c.speaker === line.speaker) opt.selected = true;
+      spkSel.appendChild(opt);
+    });
+    spkSel.addEventListener('change', () => {
+      line.speaker = spkSel.value;
+      card.style.setProperty('--spk-color', getSpeakerColor(line.speaker));
+    });
+
+    const emoPill = document.createElement('span');
+    emoPill.className = 'line-emotion-pill';
+    emoPill.textContent = line.emotion || (state.lang === 'my' ? 'သဘာဝ' : 'Natural');
+
+    const toneSel = document.createElement('select');
+    toneSel.className = 'line-tone-select';
+    const customOpt = document.createElement('option');
+    customOpt.value = '';
+    customOpt.textContent = state.lang === 'my' ? 'Tone ပြောင်းရန်...' : 'Quick Tone...';
+    toneSel.appendChild(customOpt);
+    TONE_PRESETS.forEach((preset) => {
+      const opt = document.createElement('option');
+      opt.value = preset.id;
+      opt.textContent = state.lang === 'my' ? preset.my : preset.en;
+      toneSel.appendChild(opt);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'line-delete-btn';
+    delBtn.textContent = '×';
+    delBtn.setAttribute('aria-label', 'Delete line');
+    delBtn.addEventListener('click', () => {
+      data.lines.splice(idx, 1);
+      renderDirectorResults();
+    });
+
+    top.append(num, spkSel, emoPill, toneSel, delBtn);
+
+    const styleInput = document.createElement('input');
+    styleInput.type = 'text';
+    styleInput.className = 'line-style-input';
+    styleInput.value = line.style || '';
+    styleInput.placeholder = 'TTS acting direction (English)...';
+    styleInput.addEventListener('input', () => {
+      line.style = styleInput.value;
+    });
+
+    toneSel.addEventListener('change', () => {
+      const chosen = TONE_PRESETS.find((p) => p.id === toneSel.value);
+      if (chosen) {
+        line.emotion = state.lang === 'my' ? chosen.my : chosen.en;
+        line.style = chosen.style;
+        emoPill.textContent = line.emotion;
+        styleInput.value = line.style;
+        toneSel.value = '';
+      }
+    });
+
+    const textArea = document.createElement('textarea');
+    textArea.className = 'line-text-input';
+    textArea.value = line.text || '';
+    textArea.addEventListener('input', () => {
+      line.text = textArea.value;
+    });
+
+    card.append(top, styleInput, textArea);
+    els.directorTimeline.appendChild(card);
+  });
+}
+
+async function generateFromDirector() {
+  const data = state.directorAnalysis;
+  if (!data || !data.lines || !data.lines.length) {
+    showError(t('errNoText'));
+    return;
+  }
+
+  const validLines = data.lines
+    .map((l) => ({
+      speaker: l.speaker,
+      text: (l.text || '').trim(),
+      style: (l.style || '').trim(),
+      emotion: l.emotion || '',
+    }))
+    .filter((l) => l.text.length > 0);
+
+  if (!validLines.length) {
+    showError(t('errNoText'));
+    return;
+  }
+
+  const voiceMap = {};
+  data.cast.forEach((c) => {
+    voiceMap[c.speaker] = c.voice;
+  });
+
+  const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
+  const grouped = window.AIFeatures.groupDialogueIntoBatches(validLines, maxChunk);
+  const batches = grouped.map((b) => ({
+    text: b.text,
+    turns: b.turns,
+    speakers: b.speakers,
+  }));
+
+  const snippet = validLines[0].text.slice(0, 48).replace(/\s+/g, ' ');
+  const castLabel = data.cast.map((c) => c.speaker).slice(0, 3).join(', ') || 'AI Director';
+
+  await executeTtsJob({
+    mode: 'dialogue',
+    batches,
+    completedChunks: [],
+    sampleRate: 24000,
+    numChannels: 1,
+    nextIndex: 0,
+    voice: castLabel,
+    voiceMap,
+    defaultVoice: data.cast[0]?.voice || state.selectedVoice,
+    style: getSelectedStylePrompt(),
+    modelSetting: els.modelSelect.value,
+    pauseMs: parseInt(els.pauseMsSelect.value, 10) || 0,
+    snippet,
+  });
+}
+
+// ===== Voices Gallery Rendering =====
 function updateSelectedVoiceButton() {
   const v = VOICES.find((item) => item.id === state.selectedVoice) || VOICES[0];
   const gLabel =
@@ -618,6 +962,63 @@ function updateSelectedVoiceButton() {
   els.selectedVoiceLabel.textContent = `${v.id} · ${gLabel}`;
 }
 
+function renderVoiceGallery() {
+  els.voiceGalleryGrid.innerHTML = '';
+  const filtered = VOICES.filter((v) =>
+    state.genderFilter === 'all' ? true : v.gender === state.genderFilter
+  );
+
+  for (const v of filtered) {
+    const isSelected = state.selectedVoice === v.id;
+    const card = document.createElement('div');
+    card.className = `voice-card${isSelected ? ' selected' : ''}`;
+    card.setAttribute('role', 'radio');
+    card.setAttribute('aria-checked', String(isSelected));
+    card.tabIndex = 0;
+
+    const genderLabel =
+      v.gender === 'male'
+        ? (state.lang === 'my' ? 'ကျား' : 'Male')
+        : (state.lang === 'my' ? 'မ' : 'Female');
+
+    card.innerHTML = `
+      <div class="voice-card-head">
+        <div class="voice-avatar" style="background:${v.grad}">${v.id.slice(0, 2).toUpperCase()}</div>
+        <div class="voice-card-info">
+          <div class="voice-name-row">
+            <span class="voice-name">${v.id}</span>
+            <span class="gender-tag ${v.gender}">${genderLabel}</span>
+            ${isSelected ? '<span class="voice-check" aria-hidden="true">✓</span>' : ''}
+          </div>
+        </div>
+      </div>
+      <div class="voice-desc">${state.lang === 'my' ? v.my : v.en}</div>
+      <div class="voice-card-foot">
+        <button class="voice-preview-chip" type="button" data-preview="${v.id}">${escapeHtml(t('voicePreviewBtn'))}</button>
+      </div>
+    `;
+
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('[data-preview]')) return;
+      state.selectedVoice = v.id;
+      localStorage.setItem('gtts_voice', v.id);
+      updateSelectedVoiceButton();
+      renderVoiceGallery();
+      const fn = t('toastVoiceSelected');
+      showToast(typeof fn === 'function' ? fn(v.id) : `${v.id} selected`);
+    });
+
+    const previewBtn = card.querySelector('[data-preview]');
+    previewBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      previewVoiceById(v.id, previewBtn);
+    });
+
+    els.voiceGalleryGrid.appendChild(card);
+  }
+}
+
+// ===== Language & Status UI =====
 function updateApiStatusUI() {
   const hasKey = state.apiKey.trim().length > 10;
   els.apiKeyOpenBtn.classList.toggle('connected', hasKey);
@@ -629,6 +1030,12 @@ function updateApiStatusUI() {
     els.pasteKeyBtn.classList.remove('btn-pulse');
     els.apiHintMsg.classList.add('hidden');
   }
+}
+
+function updateTextStats() {
+  const text = els.textInput.value;
+  localStorage.setItem('gtts_draft_text', text);
+  els.charCountText.textContent = `${text.length.toLocaleString()} ${t('charsUnit')}`;
 }
 
 function applyLanguage() {
@@ -651,56 +1058,15 @@ function applyLanguage() {
   updateApiStatusUI();
   updateSelectedVoiceButton();
   updateTextStats();
+  updateDirectorCharCount();
   if (state.mode === 'dialogue') renderSpeakerMapping();
+  if (state.directorAnalysis) renderDirectorResults();
   if (state.activeChunks.length) renderChunksList();
+  renderVoiceGallery();
   renderHistory();
 }
 
-function renderVoices() {
-  els.voiceGrid.innerHTML = '';
-  const filtered = VOICES.filter((v) =>
-    state.genderFilter === 'all' ? true : v.gender === state.genderFilter
-  );
-
-  for (const v of filtered) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `voice-item${state.selectedVoice === v.id ? ' selected' : ''}`;
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-checked', String(state.selectedVoice === v.id));
-
-    const genderLabel =
-      v.gender === 'male'
-        ? (state.lang === 'my' ? 'ကျား' : 'Male')
-        : (state.lang === 'my' ? 'မ' : 'Female');
-
-    btn.innerHTML = `
-      <div class="voice-item-top">
-        <span class="voice-name">${v.id}</span>
-        <span class="gender-tag ${v.gender}">${genderLabel}</span>
-      </div>
-      <div class="voice-desc">${state.lang === 'my' ? v.my : v.en}</div>
-    `;
-
-    btn.addEventListener('click', () => {
-      state.selectedVoice = v.id;
-      localStorage.setItem('gtts_voice', v.id);
-      updateSelectedVoiceButton();
-      closeVoiceModal();
-    });
-
-    els.voiceGrid.appendChild(btn);
-  }
-}
-
-function updateTextStats() {
-  const text = els.textInput.value;
-  localStorage.setItem('gtts_draft_text', text);
-  const chars = text.length;
-  els.charCountText.textContent = `${chars.toLocaleString()} ${t('charsUnit')}`;
-}
-
-// ===== Light-Mode Waveform Visualization =====
+// ===== Waveform Visualization =====
 function drawWaveform(progressRatio = 0) {
   const canvas = els.waveformCanvas;
   const dpr = window.devicePixelRatio || 1;
@@ -853,8 +1219,10 @@ async function loadHistoryFromDB() {
 function renderHistory() {
   const count = state.history.length;
   els.historyCount.textContent = String(count);
-  els.historyBadge.textContent = String(count);
-  els.historyBadge.classList.toggle('hidden', count === 0);
+  els.historyBadgeDesktop.textContent = String(count);
+  els.historyBadgeDesktop.classList.toggle('hidden', count === 0);
+  els.historyBadgeMobile.textContent = String(count);
+  els.historyBadgeMobile.classList.toggle('hidden', count === 0);
   els.clearHistoryBtn.classList.toggle('hidden', count === 0);
 
   els.historyList.innerHTML = '';
@@ -869,12 +1237,11 @@ function renderHistory() {
   for (const item of state.history) {
     const row = document.createElement('div');
     row.className = 'history-item';
-
     const modeBadge = item.mode === 'dialogue' ? 'Dialogue · ' : '';
     const hasSrt = Boolean(item.srtText && item.srtText.trim());
 
     row.innerHTML = `
-      <div>
+      <div class="history-item-info">
         <div class="history-item-title">${escapeHtml(item.title)}</div>
         <div class="history-item-meta">${escapeHtml(modeBadge)}${escapeHtml(item.voice)} · ${formatTime(item.durationSec)} · ${item.sizeMB} MB</div>
       </div>
@@ -906,21 +1273,18 @@ function renderHistory() {
       els.totalTime.textContent = formatTime(item.durationSec);
       els.downloadSrtBtn.disabled = !state.currentSrtText;
       els.playerCard.classList.remove('hidden');
-      closeHistoryDrawer();
       requestAnimationFrame(() => drawWaveform(0));
       els.audioEl.play().catch(() => {});
+      els.playerCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 
     row.querySelector('[data-action="wav"]').addEventListener('click', () => {
-      if (item.wavBlob) {
-        triggerDownloadBlob(item.wavBlob, `${item.filenameBase || 'gemini-tts'}.wav`);
-      }
+      if (item.wavBlob) triggerDownloadBlob(item.wavBlob, `${item.filenameBase || 'gemini-tts'}.wav`);
     });
 
     row.querySelector('[data-action="srt"]').addEventListener('click', () => {
       if (item.srtText) {
-        const srtBlob = new Blob([item.srtText], { type: 'text/plain;charset=utf-8' });
-        triggerDownloadBlob(srtBlob, `${item.filenameBase || 'gemini-tts'}.srt`);
+        triggerDownloadBlob(new Blob([item.srtText], { type: 'text/plain;charset=utf-8' }), `${item.filenameBase || 'gemini-tts'}.srt`);
         showToast(t('toastSrtReady'));
       }
     });
@@ -942,7 +1306,7 @@ function renderHistory() {
   }
 }
 
-// ===== Per-Chunk Editor inside Player Accordion =====
+// ===== Per-Chunk Editor =====
 function renderChunksList() {
   if (!state.activeChunks.length) {
     els.chunksDetails.classList.add('hidden');
@@ -960,7 +1324,6 @@ function renderChunksList() {
   state.activeChunks.forEach((chunk, idx) => {
     const row = document.createElement('div');
     row.className = 'chunk-row';
-
     row.innerHTML = `
       <div class="chunk-row-top">
         <div class="chunk-meta">
@@ -978,10 +1341,7 @@ function renderChunksList() {
     const ta = row.querySelector('.chunk-textarea');
     ta.value = chunk.text;
 
-    const playBtn = row.querySelector('[data-action="play-chunk"]');
-    const regenBtn = row.querySelector('[data-action="regen-chunk"]');
-
-    playBtn.addEventListener('click', () => {
+    row.querySelector('[data-action="play-chunk"]').addEventListener('click', () => {
       if (!chunk.pcm) return;
       if (state.chunkPreviewAudio) {
         state.chunkPreviewAudio.pause();
@@ -1000,9 +1360,8 @@ function renderChunksList() {
       audio.play().catch(() => {});
     });
 
-    regenBtn.addEventListener('click', async () => {
-      await regenerateSingleChunk(idx, ta.value, regenBtn);
-    });
+    const regenBtn = row.querySelector('[data-action="regen-chunk"]');
+    regenBtn.addEventListener('click', () => regenerateSingleChunk(idx, ta.value, regenBtn));
 
     els.chunksList.appendChild(row);
   });
@@ -1038,7 +1397,7 @@ async function regenerateSingleChunk(idx, newText, btnEl) {
     const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
       apiKey,
       turns,
-      voiceMap: chunk.mode === 'dialogue' ? { ...state.speakerVoiceMap } : { Narrator: chunk.voice },
+      voiceMap: chunk.voiceMap || { Narrator: chunk.voice },
       defaultVoice: chunk.voice,
       defaultStyle: chunk.style,
       model: chunk.model || 'gemini-3.8-flash-tts',
@@ -1089,85 +1448,28 @@ async function regenerateSingleChunk(idx, newText, btnEl) {
   }
 }
 
-// ===== Main Speech Generation Flow =====
-async function runGeneration(resumeFromPending = false) {
+// ===== Shared TTS Job Runner (Used by Studio & AI Script Director) =====
+async function executeTtsJob(job) {
   showError('');
   const apiKey = requireApiKey();
   if (!apiKey) return;
 
-  let job;
-  if (resumeFromPending && state.pendingJob) {
-    job = state.pendingJob;
-  } else {
-    const text = els.textInput.value.trim();
-    if (!text) {
-      showError(t('errNoText'));
-      els.textInput.focus();
-      return;
-    }
-
-    const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
-    const style = getSelectedStylePrompt();
-    const isDialogue = state.mode === 'dialogue';
-    let batches = [];
-
-    if (isDialogue) {
-      const parsed = window.AIFeatures.parseDialogueTurns(text);
-      refreshSpeakerMapping();
-      const grouped = window.AIFeatures.groupDialogueIntoBatches(parsed.turns, maxChunk);
-      batches = grouped.map((b) => ({
-        text: b.text,
-        turns: b.turns,
-        speakers: b.speakers,
-      }));
-    } else {
-      const chunks = window.AIFeatures.splitTextIntoChunks(text, maxChunk);
-      batches = chunks.map((c) => ({
-        text: c,
-        turns: [{ speaker: 'Narrator', text: c }],
-        speakers: ['Narrator'],
-      }));
-    }
-
-    if (!batches.length) {
-      showError(t('errNoText'));
-      return;
-    }
-
-    job = {
-      mode: state.mode,
-      batches,
-      completedChunks: [],
-      sampleRate: 24000,
-      numChannels: 1,
-      nextIndex: 0,
-      voice: isDialogue
-        ? (state.detectedSpeakers.slice(0, 3).join(', ') || 'Multi-Speaker')
-        : state.selectedVoice,
-      voiceMap: isDialogue ? { ...state.speakerVoiceMap } : { Narrator: state.selectedVoice },
-      defaultVoice: state.selectedVoice,
-      style,
-      modelSetting: els.modelSelect.value,
-      pauseMs: parseInt(els.pauseMsSelect.value, 10) || 0,
-      snippet: text.slice(0, 48).replace(/\s+/g, ' '),
-    };
-    state.pendingJob = job;
-  }
-
+  state.pendingJob = job;
   state.isGenerating = true;
   state.abortController = new AbortController();
   const signal = state.abortController.signal;
 
   els.generateBtn.disabled = true;
+  els.dirGenerateBtn.disabled = true;
   els.generateBtnText.textContent = t('generatingBtn');
+  els.dirGenerateBtnText.textContent = t('generatingBtn');
   els.cancelBtn.classList.remove('hidden');
   els.resumeBtn.classList.add('hidden');
   els.progressPanel.classList.remove('hidden');
 
   const startTime = Date.now();
   const timerInterval = setInterval(() => {
-    const elapsed = Math.floor((Date.now() - startTime) / 1000);
-    els.progressTimer.textContent = formatTime(elapsed);
+    els.progressTimer.textContent = formatTime(Math.floor((Date.now() - startTime) / 1000));
   }, 500);
 
   try {
@@ -1184,9 +1486,7 @@ async function runGeneration(resumeFromPending = false) {
 
       const model =
         job.modelSetting === 'auto'
-          ? i % 2 === 0
-            ? 'gemini-3.8-flash-tts'
-            : 'gemini-3.8-flash-lite-tts'
+          ? (i % 2 === 0 ? 'gemini-3.8-flash-tts' : 'gemini-3.8-flash-lite-tts')
           : job.modelSetting;
 
       const polishTag = state.studioPolish ? ' · Studio Polish' : '';
@@ -1230,9 +1530,7 @@ async function runGeneration(resumeFromPending = false) {
       els.progressFill.style.width = `${donePct}%`;
       els.progressPercent.textContent = `${donePct}%`;
 
-      if (i < total - 1) {
-        await sleep(1400, signal);
-      }
+      if (i < total - 1) await sleep(1400, signal);
     }
 
     const pcmChunks = job.completedChunks.map((c) => c.pcm);
@@ -1264,13 +1562,7 @@ async function runGeneration(resumeFromPending = false) {
     renderChunksList();
     state.pendingJob = null;
     els.progressPanel.classList.add('hidden');
-
-    showToast(
-      state.lang === 'my'
-        ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ!'
-        : 'Audio generated and ready!'
-    );
-
+    showToast(state.lang === 'my' ? 'အသံဖိုင် ထုတ်ပြီးပါပြီ!' : 'Audio generated and ready!');
     els.playerCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (err) {
     if (err.name === 'AbortError') {
@@ -1306,41 +1598,91 @@ async function runGeneration(resumeFromPending = false) {
         persistToHistory: false,
       });
       renderChunksList();
-      if (job.nextIndex < job.batches.length) {
-        els.resumeBtn.classList.remove('hidden');
-      }
+      if (job.nextIndex < job.batches.length) els.resumeBtn.classList.remove('hidden');
     }
   } finally {
     clearInterval(timerInterval);
     state.isGenerating = false;
     state.abortController = null;
     els.generateBtn.disabled = false;
+    els.dirGenerateBtn.disabled = false;
     els.generateBtnText.textContent = t('generateBtn');
+    els.dirGenerateBtnText.textContent = t('dirGenBtn');
     els.cancelBtn.classList.add('hidden');
   }
 }
 
+async function runGeneration(resumeFromPending = false) {
+  if (resumeFromPending && state.pendingJob) {
+    await executeTtsJob(state.pendingJob);
+    return;
+  }
+
+  const text = els.textInput.value.trim();
+  if (!text) {
+    showError(t('errNoText'));
+    els.textInput.focus();
+    return;
+  }
+
+  const maxChunk = parseInt(els.chunkSizeSelect.value, 10) || 1400;
+  const style = getSelectedStylePrompt();
+  const isDialogue = state.mode === 'dialogue';
+  let batches = [];
+
+  if (isDialogue) {
+    const parsed = window.AIFeatures.parseDialogueTurns(text);
+    refreshSpeakerMapping();
+    const grouped = window.AIFeatures.groupDialogueIntoBatches(parsed.turns, maxChunk);
+    batches = grouped.map((b) => ({ text: b.text, turns: b.turns, speakers: b.speakers }));
+  } else {
+    const chunks = window.AIFeatures.splitTextIntoChunks(text, maxChunk);
+    batches = chunks.map((c) => ({ text: c, turns: [{ speaker: 'Narrator', text: c }], speakers: ['Narrator'] }));
+  }
+
+  if (!batches.length) {
+    showError(t('errNoText'));
+    return;
+  }
+
+  await executeTtsJob({
+    mode: state.mode,
+    batches,
+    completedChunks: [],
+    sampleRate: 24000,
+    numChannels: 1,
+    nextIndex: 0,
+    voice: isDialogue ? (state.detectedSpeakers.slice(0, 3).join(', ') || 'Multi-Speaker') : state.selectedVoice,
+    voiceMap: isDialogue ? { ...state.speakerVoiceMap } : { Narrator: state.selectedVoice },
+    defaultVoice: state.selectedVoice,
+    style,
+    modelSetting: els.modelSelect.value,
+    pauseMs: parseInt(els.pauseMsSelect.value, 10) || 0,
+    snippet: text.slice(0, 48).replace(/\s+/g, ' '),
+  });
+}
+
 // ===== Quick Voice Preview =====
-async function previewSelectedVoice() {
+async function previewVoiceById(voiceId, btnEl) {
   showError('');
   const apiKey = requireApiKey();
   if (!apiKey) return;
 
-  els.previewVoiceBtn.disabled = true;
-  const origHtml = els.previewVoiceBtn.innerHTML;
-  els.previewVoiceBtn.textContent = '…';
+  btnEl.disabled = true;
+  const origHtml = btnEl.innerHTML;
+  btnEl.textContent = '…';
 
   try {
     const sampleLine =
       state.lang === 'my'
-        ? `မင်္ဂလာပါ၊ ကျွန်တော်က ${state.selectedVoice} အသံပါ။`
-        : `Hello! This is the ${state.selectedVoice} voice.`;
+        ? `မင်္ဂလာပါ၊ ကျွန်တော်က ${voiceId} အသံပါ။`
+        : `Hello! This is the ${voiceId} voice.`;
 
     const { bytes, mimeType } = await window.AIFeatures.callGeminiTtsBatch({
       apiKey,
       turns: [{ speaker: 'Narrator', text: sampleLine }],
-      voiceMap: { Narrator: state.selectedVoice },
-      defaultVoice: state.selectedVoice,
+      voiceMap: { Narrator: voiceId },
+      defaultVoice: voiceId,
       defaultStyle: getSelectedStylePrompt(),
       model: 'gemini-3.8-flash-lite-tts',
       lang: state.lang,
@@ -1359,8 +1701,8 @@ async function previewSelectedVoice() {
   } catch (err) {
     showError(err.message || String(err));
   } finally {
-    els.previewVoiceBtn.disabled = false;
-    els.previewVoiceBtn.innerHTML = origHtml;
+    btnEl.disabled = false;
+    btnEl.innerHTML = origHtml;
   }
 }
 
@@ -1400,19 +1742,21 @@ async function handleDownloadMp3() {
 
 // ===== Init & Event Wiring =====
 function init() {
-  if (state.apiKey) {
-    els.apiKeyInput.value = state.apiKey;
-  }
+  if (state.apiKey) els.apiKeyInput.value = state.apiKey;
   els.studioPolishToggle.checked = state.studioPolish;
 
   const savedDraft = localStorage.getItem('gtts_draft_text');
-  if (savedDraft) {
-    els.textInput.value = savedDraft;
-  }
+  if (savedDraft) els.textInput.value = savedDraft;
 
   applyLanguage();
   setMode(state.mode);
   loadHistoryFromDB();
+
+  // Navigation tabs (Desktop + Mobile/Tablet bottom bar)
+  document.querySelectorAll('.nav-pill[data-tab], .bnav-btn[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  els.openVoicesTabBtn.addEventListener('click', () => switchTab('voices'));
 
   // Language switcher
   els.langMy.addEventListener('click', () => {
@@ -1426,7 +1770,7 @@ function init() {
     applyLanguage();
   });
 
-  // Topbar Modals & Drawer
+  // API Modal
   els.apiKeyOpenBtn.addEventListener('click', openApiModal);
   els.apiNoticeConnectBtn.addEventListener('click', openApiModal);
   els.closeApiModalBtn.addEventListener('click', closeApiModal);
@@ -1435,29 +1779,14 @@ function init() {
     if (e.target === els.apiModal) closeApiModal();
   });
 
-  els.openVoiceModalBtn.addEventListener('click', openVoiceModal);
-  els.closeVoiceModalBtn.addEventListener('click', closeVoiceModal);
-  els.voiceModal.addEventListener('click', (e) => {
-    if (e.target === els.voiceModal) closeVoiceModal();
-  });
-
-  els.historyOpenBtn.addEventListener('click', openHistoryDrawer);
-  els.closeHistoryDrawerBtn.addEventListener('click', closeHistoryDrawer);
-  els.historyDrawerBackdrop.addEventListener('click', (e) => {
-    if (e.target === els.historyDrawerBackdrop) closeHistoryDrawer();
-  });
-
-  // Escape closes modals, drawer, and dropdown
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeApiModal();
-      closeVoiceModal();
-      closeHistoryDrawer();
       closeAiDropdown();
     }
   });
 
-  // Mode segmented switcher
+  // Studio mode tabs
   els.modeSingleBtn.addEventListener('click', () => setMode('single'));
   els.modeDialogueBtn.addEventListener('click', () => setMode('dialogue'));
   els.dialogueSampleBtn.addEventListener('click', () => {
@@ -1466,16 +1795,14 @@ function init() {
     updateTextStats();
   });
 
-  // AI Dropdown menu
+  // AI Dropdown
   els.aiMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isHidden = els.aiMenuDropdown.classList.toggle('hidden');
     els.aiMenuBtn.setAttribute('aria-expanded', String(!isHidden));
   });
   document.addEventListener('click', (e) => {
-    if (!els.aiMenuDropdown.contains(e.target) && e.target !== els.aiMenuBtn) {
-      closeAiDropdown();
-    }
+    if (!els.aiMenuDropdown.contains(e.target) && e.target !== els.aiMenuBtn) closeAiDropdown();
   });
   document.querySelectorAll('.dropdown-item[data-ai-mode]').forEach((btn) => {
     btn.addEventListener('click', () => runAiScriptTool(btn.dataset.aiMode));
@@ -1483,23 +1810,19 @@ function init() {
   els.aiUndoMenuBtn.addEventListener('click', performUndo);
   els.aiUndoInlineBtn.addEventListener('click', performUndo);
 
-  // Advanced settings toggle
+  // Advanced toggle & Studio Polish
   els.toggleAdvancedBtn.addEventListener('click', () => {
     const isHidden = els.advancedPanel.classList.toggle('hidden');
     els.toggleAdvancedBtn.classList.toggle('active-toggle', !isHidden);
     els.toggleAdvancedBtn.setAttribute('aria-expanded', String(!isHidden));
   });
-
-  // Studio Mic Polish toggle
   els.studioPolishToggle.addEventListener('change', () => {
     state.studioPolish = els.studioPolishToggle.checked;
     localStorage.setItem('gtts_studio_polish', String(state.studioPolish));
   });
 
-  // Google AI Studio 1-click flow + focus Paste highlight
-  els.getApiKeyBtn.addEventListener('click', () => {
-    state.wentToStudio = true;
-  });
+  // Google AI Studio 1-click flow
+  els.getApiKeyBtn.addEventListener('click', () => { state.wentToStudio = true; });
   window.addEventListener('focus', () => {
     if (state.wentToStudio && !state.apiKey.trim()) {
       openApiModal();
@@ -1541,7 +1864,7 @@ function init() {
     showToast(t('toastKeyCleared'));
   });
 
-  // Text input & file upload
+  // Studio text input & upload
   els.textInput.addEventListener('input', () => {
     if (state.mode === 'dialogue') refreshSpeakerMapping();
     updateTextStats();
@@ -1549,8 +1872,7 @@ function init() {
   els.txtFileInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const content = await file.text();
-    els.textInput.value = content;
+    els.textInput.value = await file.text();
     if (state.mode === 'dialogue') refreshSpeakerMapping();
     updateTextStats();
     e.target.value = '';
@@ -1572,28 +1894,77 @@ function init() {
     updateTextStats();
   });
 
-  // Voice modal gender filter tabs
+  // AI Script Director interactions
+  els.directorDropzone.addEventListener('click', () => els.directorFileInput.click());
+  els.directorDropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      els.directorFileInput.click();
+    }
+  });
+  els.directorDropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    els.directorDropzone.classList.add('dragover');
+  });
+  els.directorDropzone.addEventListener('dragleave', () => {
+    els.directorDropzone.classList.remove('dragover');
+  });
+  els.directorDropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    els.directorDropzone.classList.remove('dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) loadDirectorFile(file);
+  });
+  els.directorFileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) loadDirectorFile(file);
+    e.target.value = '';
+  });
+  els.directorScriptInput.addEventListener('input', updateDirectorCharCount);
+  els.dirImportEditorBtn.addEventListener('click', () => {
+    els.directorScriptInput.value = els.textInput.value;
+    updateDirectorCharCount();
+  });
+  els.dirSampleStoryBtn.addEventListener('click', () => {
+    els.directorScriptInput.value = SAMPLE_DIRECTOR_STORIES[state.lang] || SAMPLE_DIRECTOR_STORIES.my;
+    updateDirectorCharCount();
+  });
+  els.analyzeScriptBtn.addEventListener('click', runAnalyzeScript);
+  els.dirAddLineBtn.addEventListener('click', () => {
+    if (!state.directorAnalysis) return;
+    const defaultSpeaker = state.directorAnalysis.cast[0]?.speaker || 'Narrator';
+    state.directorAnalysis.lines.push({
+      speaker: defaultSpeaker,
+      emotion: state.lang === 'my' ? 'သဘာဝ' : 'Natural',
+      style: STYLE_PROMPTS.natural,
+      text: '',
+    });
+    renderDirectorResults();
+  });
+  els.dirGenerateBtn.addEventListener('click', generateFromDirector);
+
+  // Voice gallery filter tabs
   document.querySelectorAll('.filter-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-tab').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.genderFilter = btn.dataset.gender;
-      renderVoices();
+      renderVoiceGallery();
     });
   });
 
-  // Style custom input toggle
+  // Style custom toggle
   els.stylePresetSelect.addEventListener('change', () => {
     els.customStyleWrap.classList.toggle('hidden', els.stylePresetSelect.value !== 'custom');
   });
 
-  // Generation & Preview
+  // Generate & Preview
   els.generateBtn.addEventListener('click', () => runGeneration(false));
   els.resumeBtn.addEventListener('click', () => runGeneration(true));
   els.cancelBtn.addEventListener('click', () => {
     if (state.abortController) state.abortController.abort();
   });
-  els.previewVoiceBtn.addEventListener('click', previewSelectedVoice);
+  els.previewVoiceBtn.addEventListener('click', () => previewVoiceById(state.selectedVoice, els.previewVoiceBtn));
 
   // Clear All History
   els.clearHistoryBtn.addEventListener('click', async () => {
@@ -1604,20 +1975,15 @@ function init() {
     } catch (e) {
       console.warn('HistoryDB clearAll failed:', e);
     }
-    state.history.forEach((h) => {
-      if (h.url) URL.revokeObjectURL(h.url);
-    });
+    state.history.forEach((h) => { if (h.url) URL.revokeObjectURL(h.url); });
     state.history = [];
     renderHistory();
   });
 
   // Audio player controls
   els.playPauseBtn.addEventListener('click', () => {
-    if (els.audioEl.paused) {
-      els.audioEl.play().catch(() => {});
-    } else {
-      els.audioEl.pause();
-    }
+    if (els.audioEl.paused) els.audioEl.play().catch(() => {});
+    else els.audioEl.pause();
   });
   els.audioEl.addEventListener('play', () => {
     els.playIcon.classList.add('hidden');
@@ -1670,8 +2036,7 @@ function init() {
   els.downloadMp3Btn.addEventListener('click', handleDownloadMp3);
   els.downloadSrtBtn.addEventListener('click', () => {
     if (!state.currentSrtText) return;
-    const srtBlob = new Blob([state.currentSrtText], { type: 'text/plain;charset=utf-8' });
-    triggerDownloadBlob(srtBlob, `${state.currentFilenameBase}.srt`);
+    triggerDownloadBlob(new Blob([state.currentSrtText], { type: 'text/plain;charset=utf-8' }), `${state.currentFilenameBase}.srt`);
     showToast(t('toastSrtReady'));
   });
 

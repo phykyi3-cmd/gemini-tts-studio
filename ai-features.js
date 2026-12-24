@@ -15,6 +15,17 @@
   const MAX_SPEAKERS_PER_BATCH = 4;
 
   const TRANSFORM_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+  const VALID_VOICES = [
+    'Puck', 'Charon', 'Fenrir', 'Orus', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Algenib',
+    'Kore', 'Aoede', 'Zephyr', 'Leda', 'Callirrhoe', 'Autonoe', 'Despina', 'Erinome', 'Sulafat',
+  ];
+  const VALID_VOICE_MAP = Object.create(null);
+  for (let i = 0; i < VALID_VOICES.length; i++) {
+    VALID_VOICE_MAP[VALID_VOICES[i].toLowerCase()] = VALID_VOICES[i];
+  }
+  const FALLBACK_VOICES = ['Puck', 'Kore', 'Charon', 'Aoede'];
+  const ANALYZE_LONG_THRESHOLD = 6000;
+  const ANALYZE_SEGMENT_SIZE = 5000;
 
   // ===== Internal Helpers =====
 
@@ -288,17 +299,24 @@
       const prefixLen = speaker.length + 2; // `${speaker}: `
       const singleLineLen = prefixLen + text.length;
 
+      const buildTurnObj = (chunkText) => {
+        const obj = { speaker, text: chunkText };
+        if (typeof turn.style === 'string' && turn.style.trim()) {
+          obj.style = turn.style.trim();
+        }
+        if (typeof turn.emotion === 'string' && turn.emotion.trim()) {
+          obj.emotion = turn.emotion.trim();
+        }
+        return obj;
+      };
+
       if (singleLineLen <= limit) {
-        expandedTurns.push(
-          turn.style ? { speaker, text, style: turn.style } : { speaker, text }
-        );
+        expandedTurns.push(buildTurnObj(text));
       } else {
         const textBudget = Math.max(1, limit - prefixLen);
         const parts = splitTextIntoChunks(text, textBudget);
         for (const part of parts) {
-          expandedTurns.push(
-            turn.style ? { speaker, text: part, style: turn.style } : { speaker, text: part }
-          );
+          expandedTurns.push(buildTurnObj(part));
         }
       }
     }
@@ -594,26 +612,7 @@
     return '';
   }
 
-  /**
-   * Transforms a script using Gemini Interactions API (gemini-3.5-flash-lite with fallback to gemini-4-hydrogen).
-   *
-   * @param {object} opts
-   * @param {string} opts.apiKey
-   * @param {string} opts.text
-   * @param {'clean'|'translate-my'|'translate-en'|'dialogue'} opts.mode
-   * @param {AbortSignal} [opts.signal]
-   * @returns {Promise<string>}
-   */
-  async function transformScript({ apiKey, text, mode, signal }) {
-    if (!apiKey || !String(apiKey).trim()) {
-      throw new Error('Google AI Studio API Key is required.');
-    }
-    const cleanInput = String(text || '').trim();
-    if (!cleanInput) {
-      throw new Error('Input text is empty.');
-    }
-
-    const prompt = buildTransformPrompt(mode, cleanInput);
+  async function callGeminiTextInteraction({ apiKey, prompt, signal }) {
     let lastErr = null;
 
     for (let mIdx = 0; mIdx < TRANSFORM_MODELS.length; mIdx++) {
@@ -654,8 +653,7 @@
           if (!extracted) {
             throw new Error('API returned HTTP 200 but no text output was found.');
           }
-          // Strip accidental outer markdown fences if present
-          return extracted.replace(/^```(?:\w+)?\n([\s\S]*?)\n```$/m, '$1').trim();
+          return extracted;
         }
 
         const errText = await resp.text().catch(() => '');
@@ -683,7 +681,277 @@
       }
     }
 
-    throw lastErr || new Error('Script transform request failed.');
+    throw lastErr || new Error('Gemini text request failed.');
+  }
+
+  /**
+   * Transforms a script using Gemini Interactions API (gemini-3.5-flash-lite with fallback to gemini-4-hydrogen).
+   *
+   * @param {object} opts
+   * @param {string} opts.apiKey
+   * @param {string} opts.text
+   * @param {'clean'|'translate-my'|'translate-en'|'dialogue'} opts.mode
+   * @param {AbortSignal} [opts.signal]
+   * @returns {Promise<string>}
+   */
+  async function transformScript({ apiKey, text, mode, signal }) {
+    if (!apiKey || !String(apiKey).trim()) {
+      throw new Error('Google AI Studio API Key is required.');
+    }
+    const cleanInput = String(text || '').trim();
+    if (!cleanInput) {
+      throw new Error('Input text is empty.');
+    }
+
+    const prompt = buildTransformPrompt(mode, cleanInput);
+    const extracted = await callGeminiTextInteraction({ apiKey, prompt, signal });
+    // Strip accidental outer markdown fences if present
+    return extracted.replace(/^```(?:\w+)?\n([\s\S]*?)\n```$/m, '$1').trim();
+  }
+
+  // ===== 6. AI Script Director / Script Analyzer =====
+
+  function normalizeGeminiVoice(voice, usedVoices) {
+    if (typeof voice === 'string') {
+      const canonical = VALID_VOICE_MAP[voice.trim().toLowerCase()];
+      if (canonical) return canonical;
+    }
+    for (const fb of FALLBACK_VOICES) {
+      if (!usedVoices.has(fb)) return fb;
+    }
+    return FALLBACK_VOICES[usedVoices.size % FALLBACK_VOICES.length];
+  }
+
+  function parseJsonLoose(rawText) {
+    let cleaned = String(rawText || '').trim();
+    const fenceMatch = cleaned.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i);
+    if (fenceMatch) {
+      cleaned = fenceMatch[1].trim();
+    }
+    try {
+      return JSON.parse(cleaned);
+    } catch (_) {
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        try {
+          return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        } catch (innerErr) {
+          throw new Error(`Failed to parse AI analysis JSON: ${innerErr.message}`);
+        }
+      }
+      throw new Error('AI returned invalid JSON during script analysis.');
+    }
+  }
+
+  function buildAnalyzePrompt({ segmentText, lang, establishedCast, segmentIndex, totalSegments }) {
+    const isMy = lang === 'my';
+    const emotionExamples = isMy
+      ? '"တက်ကြွစွာ", "တည်ငြိမ်စွာ", "စိတ်ဆိုးမာန်ဆိုး", "တိုးတိုးလေး", "ဟာသဆန်ဆန်", "ဝမ်းနည်းစွာ", "အံ့ဩစွာ"'
+      : '"Excited", "Calm", "Angry", "Whispering", "Playful", "Sad", "Surprised"';
+
+    const castGuide =
+      Array.isArray(establishedCast) && establishedCast.length > 0
+        ? '\nESTABLISHED CAST FROM PREVIOUS SEGMENT (REUSE THESE EXACT SPEAKER NAMES & VOICES; total cast must stay <= 4):\n' +
+          JSON.stringify(establishedCast) +
+          '\n'
+        : '';
+
+    const partNote =
+      totalSegments > 1
+        ? `This is segment ${segmentIndex + 1} of ${totalSegments} of a longer script.\n`
+        : '';
+
+    return (
+      'You are an expert Voiceover & Audio Drama Script Director.\n' +
+      partNote +
+      'Analyze the script below (Burmese, English, or mixed) and return STRICT JSON ONLY — no markdown fences, no commentary.\n\n' +
+      'REQUIRED JSON SCHEMA:\n' +
+      '{\n' +
+      `  "summary": "${isMy ? 'ဇာတ်လမ်းအကျဉ်း (1-2 sentences in Burmese)' : 'Brief 1-2 sentence summary in English'}",\n` +
+      '  "cast": [\n' +
+      '    { "speaker": "Character/Narrator Name", "voice": "One of the 18 valid voices", "role": "Short role description" }\n' +
+      '  ],\n' +
+      '  "lines": [\n' +
+      '    {\n' +
+      '      "speaker": "Exact speaker name from cast",\n' +
+      `      "emotion": "Short human-readable tone label (${isMy ? 'in Burmese' : 'in English'}, e.g. ${emotionExamples})",\n` +
+      '      "style": "Concise English Gemini TTS acting direction (e.g. \'Excited, energetic YouTube narrator building suspense\', \'Soft, nervous whisper\', \'Angry, loud boss shouting\')",\n' +
+      '      "text": "Exact spoken text for this line in original language"\n' +
+      '    }\n' +
+      '  ]\n' +
+      '}\n\n' +
+      'STRICT RULES:\n' +
+      `1. Identify up to 4 distinct speakers/characters max (cast.length <= 4). Choose each voice strictly from these 18 valid Gemini voices:\n` +
+      `   Male: Puck, Charon, Fenrir, Orus, Enceladus, Iapetus, Umbriel, Algieba, Algenib\n` +
+      `   Female: Kore, Aoede, Zephyr, Leda, Callirrhoe, Autonoe, Despina, Erinome, Sulafat\n` +
+      '2. Break the script into sequential spoken "lines", preserving 100% of the user\'s original spoken words and language without skipping, summarizing, or translating spoken content.\n' +
+      '3. NEVER include bracketed stage directions like [pause], [laughs], or speaker prefixes inside "text".\n' +
+      '4. Every line\'s "speaker" MUST exactly match one of the speaker names in "cast".\n' +
+      castGuide +
+      '\nSCRIPT:\n' +
+      segmentText
+    );
+  }
+
+  function normalizeSegmentAnalysis(parsed, establishedCast, fallbackText, lang) {
+    const isMy = lang === 'my';
+    const defaultSpeakerName = isMy ? 'ဇာတ်ကြောင်းပြောသူ' : 'Narrator';
+    const defaultRole = isMy ? 'ဇာတ်ကောင်' : 'Speaker';
+    const defaultEmotion = isMy ? 'သဘာဝအတိုင်း' : 'Natural';
+
+    const cast = [];
+    const castByLower = new Map();
+    const usedVoices = new Set();
+
+    const addCastMember = (speakerRaw, voiceRaw, roleRaw) => {
+      const speaker = String(speakerRaw || '').replace(/\s+/g, ' ').trim();
+      if (!speaker) return null;
+      const key = speaker.toLowerCase();
+      if (castByLower.has(key)) {
+        return castByLower.get(key).speaker;
+      }
+      if (cast.length >= MAX_SPEAKERS_PER_BATCH) {
+        return null;
+      }
+      const voice = normalizeGeminiVoice(voiceRaw, usedVoices);
+      usedVoices.add(voice);
+      const role = String(roleRaw || '').trim() || defaultRole;
+      const entry = { speaker, voice, role };
+      cast.push(entry);
+      castByLower.set(key, entry);
+      return speaker;
+    };
+
+    // Seed with established cast first (keeps names & voices consistent across long scripts)
+    if (Array.isArray(establishedCast)) {
+      for (const c of establishedCast) {
+        if (c && c.speaker) addCastMember(c.speaker, c.voice, c.role);
+      }
+    }
+
+    if (parsed && Array.isArray(parsed.cast)) {
+      for (const c of parsed.cast) {
+        if (c && c.speaker) addCastMember(c.speaker, c.voice, c.role);
+      }
+    }
+
+    const resolveLineSpeaker = (rawSpeaker) => {
+      const cleaned = String(rawSpeaker || '').replace(/\s+/g, ' ').trim();
+      if (cleaned) {
+        const key = cleaned.toLowerCase();
+        if (castByLower.has(key)) return castByLower.get(key).speaker;
+        if (cast.length < MAX_SPEAKERS_PER_BATCH) {
+          const added = addCastMember(cleaned, '', defaultRole);
+          if (added) return added;
+        }
+        // Cap reached (4 speakers): map narrator-like names to cast[0], otherwise last cast slot
+        if (cast.length > 0) {
+          if (/narrator|host|ဇာတ်ကြောင်း/i.test(cleaned)) {
+            return cast[0].speaker;
+          }
+          return cast[cast.length - 1].speaker;
+        }
+      }
+      if (cast.length === 0) {
+        addCastMember(defaultSpeakerName, 'Puck', isMy ? 'ဇာတ်ကြောင်းပြောသူ' : 'Narrator');
+      }
+      return cast[0].speaker;
+    };
+
+    const lines = [];
+    if (parsed && Array.isArray(parsed.lines)) {
+      for (const ln of parsed.lines) {
+        if (!ln || typeof ln.text !== 'string') continue;
+        const text = ln.text.trim();
+        if (!text) continue;
+        const speaker = resolveLineSpeaker(ln.speaker);
+        const emotion = (typeof ln.emotion === 'string' && ln.emotion.trim()) || defaultEmotion;
+        const style = (typeof ln.style === 'string' && ln.style.trim()) || DEFAULT_STYLE;
+        lines.push({ speaker, emotion, style, text });
+      }
+    }
+
+    if (cast.length === 0) {
+      addCastMember(defaultSpeakerName, 'Puck', isMy ? 'ဇာတ်ကြောင်းပြောသူ' : 'Narrator');
+    }
+
+    if (lines.length === 0 && fallbackText) {
+      lines.push({
+        speaker: cast[0].speaker,
+        emotion: defaultEmotion,
+        style: DEFAULT_STYLE,
+        text: fallbackText.trim(),
+      });
+    }
+
+    const summary =
+      (parsed && typeof parsed.summary === 'string' && parsed.summary.trim()) || '';
+
+    return { summary, cast, lines };
+  }
+
+  /**
+   * Analyzes a script with Gemini AI Director to identify up to 4 speakers,
+   * assign fitting Gemini voices, and annotate every line with emotion & TTS style.
+   *
+   * @param {object} opts
+   * @param {string} opts.apiKey
+   * @param {string} opts.text
+   * @param {string} [opts.lang='my']
+   * @param {AbortSignal} [opts.signal]
+   * @returns {Promise<{ summary: string, cast: Array<{ speaker: string, voice: string, role: string }>, lines: Array<{ speaker: string, emotion: string, style: string, text: string }> }>}
+   */
+  async function analyzeScript({ apiKey, text, lang = 'my', signal }) {
+    if (!apiKey || !String(apiKey).trim()) {
+      throw new Error(
+        lang === 'my'
+          ? 'Google AI Studio API Key မထည့်ရသေးပါ။'
+          : 'Google AI Studio API Key is required.'
+      );
+    }
+    const cleanInput = String(text || '').replace(/\r\n/g, '\n').trim();
+    if (!cleanInput) {
+      throw new Error(lang === 'my' ? 'ခွဲခြမ်းစိတ်ဖြာရန် စာသားမရှိပါ။' : 'Input script is empty.');
+    }
+
+    const segments =
+      cleanInput.length > ANALYZE_LONG_THRESHOLD
+        ? splitTextIntoChunks(cleanInput, ANALYZE_SEGMENT_SIZE)
+        : [cleanInput];
+
+    let finalSummary = '';
+    let establishedCast = [];
+    const allLines = [];
+
+    for (let i = 0; i < segments.length; i++) {
+      const segText = segments[i];
+      const prompt = buildAnalyzePrompt({
+        segmentText: segText,
+        lang,
+        establishedCast,
+        segmentIndex: i,
+        totalSegments: segments.length,
+      });
+
+      const rawReply = await callGeminiTextInteraction({ apiKey, prompt, signal });
+      const parsed = parseJsonLoose(rawReply);
+      const normalized = normalizeSegmentAnalysis(parsed, establishedCast, segText, lang);
+
+      if (!finalSummary && normalized.summary) {
+        finalSummary = normalized.summary;
+      }
+      establishedCast = normalized.cast;
+      for (const ln of normalized.lines) {
+        allLines.push(ln);
+      }
+    }
+
+    return {
+      summary: finalSummary,
+      cast: establishedCast,
+      lines: allLines,
+    };
   }
 
   // ===== Public API =====
@@ -693,5 +961,6 @@
     groupDialogueIntoBatches,
     callGeminiTtsBatch,
     transformScript,
+    analyzeScript,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
